@@ -14,3 +14,40 @@
 - `mkdir -p RevisitDSA/docs && git init -b main RevisitDSA` created the project directory and initialized an empty local repository on main.
 - `git status --short --untracked-files=all` in RevisitDSA listed exactly AGENTS.md, EVIDENCE.md, and docs/PROBLEM.md as new files.
 - `rg -c '^[1-5]\. ' docs/PROBLEM.md` returned 5, confirming the acceptance-criteria count. Runtime tests do not apply at this stage.
+
+## Stage 2 — Plan
+
+**Initial draft.** Wrote `docs/PLAN.md` describing file responsibilities, the versioned problem record, local-calendar scheduling, storage writes, and backup replacement. Mapped each of the five criteria to inputs, actions, and observable outcomes.
+
+**Codex features.** Consulted AGENTS.md and the Stage 1 brief, used the workspace shell for inspection and document checks, and the patch tool for the plan and this log.
+
+**Model and effort.** Model-picker selections were unavailable for the first draft.
+
+**Commands and results** (from the repository root)
+
+- `cat AGENTS.md docs/PROBLEM.md EVIDENCE.md` returned the project rules, five criteria, and existing stage record.
+- `git status --short --untracked-files=all` initially listed the three Stage 1 documents. After drafting, it also listed `docs/PLAN.md`. All four files were untracked.
+- `rg -n '^\| [1-5]\. ' docs/PLAN.md` found five numbered acceptance-test rows on lines 60–64.
+- The following command extracted the JSON example, printed its version 1 document with one example record, and exited successfully.
+
+~~~sh
+sed -n '/^```json$/,/^```$/p' docs/PLAN.md | sed '1d;$d' | python3 -m json.tool
+~~~
+
+Application tests and browser checks are planned for Test.
+
+- `tail -n 1 EVIDENCE.md` confirmed the existing final line after the first append patch failed to match its context. The corrected patch appended this entry.
+
+### Plan revision and stage commits
+
+**Work and features.** Used AGENTS.md, the workspace shell, the patch tool, and local Git. Updated the proposed layout to `src/`, specified the five record fields and three pure function signatures, ordered Build tasks, and checked the five acceptance cases against the Understand brief.
+
+**Model and effort.** Higher effort was requested for Plan. The selected model and effort are unverified. No effort control was available here. Planning focused on the interval index at both ends of the ladder, actual review dates, and preserving records during a failed import.
+
+**Commands and results**
+
+- `git status --short --branch --untracked-files=all` showed four untracked documents before the stage split. Read them with `cat` to check scope.
+- `git add -- AGENTS.md docs/PROBLEM.md EVIDENCE.md` staged the Understand files with only Stage 1 evidence. `git diff --cached --check` passed. `git diff --cached --stat` listed three files.
+- `git commit -m 'Define the learner problem and acceptance criteria'` created `d637293`. `git log -1 --stat` showed 60 insertions across the three files.
+- `rg -n 'addProblem\(|dueQueue\(|review\(|^\| [1-5]\. ' docs/PLAN.md` found three scheduling signatures and five numbered acceptance checks.
+- Only document checks apply at this stage. The Build and Test tasks in the plan are prospective.
