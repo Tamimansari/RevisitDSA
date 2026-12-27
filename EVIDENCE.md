@@ -95,3 +95,26 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 - `python3 -m http.server 8000 --bind 127.0.0.1` served the app after permission to bind the local port. Stopped it after browser verification.
 - Ran a one-off `node -` script with the locally available Puppeteer 14.1.2 and Chrome 159. The first attempt stopped at an unsupported browser-context method. The retry used `createIncognitoBrowserContext()` and completed all five checks. Browser automation was separate from the committed Node suite.
 - Copied both screenshots into `docs/evidence/`, verified their bytes against the originals, and removed the disposable profile and temporary JSON files.
+
+## Stage 5 — Review
+
+**Result.** The original 14 tests passed before review. I reproduced four browser failures with synthetic records, fixed them, and expanded the Node suite to 20 passing tests. The final Chrome run passed all five acceptance workflows and the additional checks below.
+
+| Finding | Change and verification |
+|---|---|
+| A stale tab could overwrite another tab’s new problem before receiving its storage event. | Edits read the latest saved list. Web Locks serialize writes where supported. Chrome retained both problems during concurrent additions and a delayed storage event. Without Web Locks, the fresh read still works, but simultaneous writes can race. |
+| After a storage read error, rating buttons could overwrite unreadable progress. | Clear stale rows and require confirmation to replace unreadable data. Chrome preserved the damaged value on cancellation and restored a valid backup after approval. A change during confirmation cancels replacement. |
+| The queue stayed on yesterday’s date in an open tab. | Schedule a refresh at local midnight and recheck on focus and page restoration. A simulated March 1–2 rollover changed the due count from zero to one. |
+| Adding a problem failed when `crypto.randomUUID` was unavailable. | Generate IDs with `crypto.getRandomValues`. Adding a problem succeeded with the former API disabled. |
+| Invalid dates could enter the schedule. | Reject year zero, calendar overflow, an invalid queue date, and due dates on or before the recorded review. Added regression cases for these boundaries. |
+
+**Security checks.** Inspected title rendering, backup parsing, storage writes and external resource use. Kept imported titles as text and verified that angle brackets displayed literally. Restricted page resources with a Content Security Policy. Added a 16 MiB import limit to bound file reads. Chrome rejected a file one byte over the limit and retained existing progress.
+
+**Codex features and model.** Used AGENTS.md, source and Git diff inspection, patch editing, the shell, Node’s built-in runner and disposable Chrome contexts. The session identified the model as `gpt-6.3-astra`. Higher reasoning effort was requested for the review of concurrent edits and recovery paths. The active setting was unavailable for verification.
+
+**Commands and results**
+
+- `git status --short --branch`, `git ls-files`, `cat` and `rg` established the clean baseline and the code paths reviewed. `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` matched the requested profile.
+- `node --test --test-reporter=spec` passed the original 14 tests. Five new checks initially failed, including three that required the new storage helpers. After fixes, 19 passed. A sixth regression test covered replacing a populated list with an empty backup.
+- `node --test` passed 20 of 20 with no skips. `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` each passed all 20. `node --check src/app.mjs` and `git diff --check` passed.
+- `python3 -m http.server 8000 --bind 127.0.0.1` served the local app. One-off `node -` scripts used Puppeteer and Chrome 159. The combined rerun passed after the scripts waited for asynchronous saves and brought each tab to the front before checking its UI. Stopped the server and removed the temporary profile and fixtures.

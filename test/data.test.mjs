@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { load, parseBackup, save, serialize } from '../src/data.mjs';
+import { load, parseBackup, restore, save, serialize, update } from '../src/data.mjs';
 import { addProblem, review } from '../src/schedule.mjs';
 
 function memoryStorage() {
@@ -33,7 +33,7 @@ test('export and import into empty storage preserve every field of two records',
   const backup = serialize([first, second]);
   assert.deepEqual(JSON.parse(backup), { version: 1, problems: [first, second] });
   const destination = memoryStorage();
-  save(destination, parseBackup(backup));
+  restore(destination, parseBackup(backup), () => assert.fail('Empty store requested confirmation'));
   assert.deepEqual(load(destination), [first, second]);
 });
 
@@ -42,8 +42,8 @@ test('malformed JSON and an invalid second interval leave saved data intact', ()
   save(storage, [second]);
   const before = storage.getItem('revisitdsa.v1');
   const invalid = JSON.stringify({ version: 1, problems: [first, { ...second, intervalIndex: 5 }] });
-  assert.throws(() => save(storage, parseBackup('{')), /invalid JSON/);
-  assert.throws(() => save(storage, parseBackup(invalid)), /Problem 2.*interval/);
+  assert.throws(() => restore(storage, parseBackup('{'), () => true), /invalid JSON/);
+  assert.throws(() => restore(storage, parseBackup(invalid), () => true), /Problem 2.*interval/);
   assert.equal(storage.getItem('revisitdsa.v1'), before);
   assert.deepEqual(load(storage), [second]);
 });
@@ -74,4 +74,56 @@ test('a storage write failure reaches the caller and preserves the previous save
   storage.setItem = () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
   assert.throws(() => save(storage, [second]), { name: 'QuotaExceededError' });
   assert.deepEqual(load(storage), [first]);
+});
+
+test('an edit reads the latest save even before the storage event arrives', () => {
+  const storage = memoryStorage();
+  save(storage, [first]);
+  update(storage, current => addProblem(current, second.id, second.title, '2027-03-02'));
+  assert.deepEqual(load(storage), [first, second]);
+  assert.throws(() => update(storage, current => review(current, first.id, 'easy', '2027-03-04')), /due later/);
+  assert.deepEqual(load(storage), [first, second]);
+});
+
+test('only a confirmed restore can overwrite unreadable progress', () => {
+  const storage = memoryStorage();
+  storage.setItem('revisitdsa.v1', '{');
+  assert.throws(() => update(storage, () => [first]), /invalid JSON/);
+  assert.equal(restore(storage, [first], () => false), null);
+  assert.equal(storage.getItem('revisitdsa.v1'), '{');
+  restore(storage, [first], () => true);
+  assert.deepEqual(load(storage), [first]);
+});
+
+test('a change during replacement confirmation cancels the stale import', () => {
+  const storage = memoryStorage();
+  save(storage, [first]);
+  assert.throws(() => restore(storage, [], () => {
+    save(storage, [first, second]);
+    return true;
+  }), /changed/);
+  assert.deepEqual(load(storage), [first, second]);
+});
+
+test('replacing a populated list with an empty backup requires approval', () => {
+  const storage = memoryStorage();
+  save(storage, [first, second]);
+  const cancelled = restore(storage, [], (current, incoming) => {
+    assert.deepEqual([current, incoming], [2, 0]);
+    return false;
+  });
+  assert.equal(cancelled, null);
+  assert.deepEqual(load(storage), [first, second]);
+  restore(storage, [], () => true);
+  assert.deepEqual(load(storage), []);
+});
+
+test('backups require real years and a due date after the last review', () => {
+  for (const problem of [
+    { ...second, dueDate: '0000-01-01' },
+    { ...first, dueDate: '2027-03-01' },
+    { ...first, dueDate: '2027-03-02' }
+  ]) {
+    assert.throws(() => parseBackup(JSON.stringify({ version: 1, problems: [problem] })), /date/);
+  }
 });

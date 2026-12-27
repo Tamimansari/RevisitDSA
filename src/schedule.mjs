@@ -3,7 +3,7 @@ export const intervals = Object.freeze([1, 3, 7, 14, 30]);
 export function isDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return date.getUTCFullYear() > 0 && date.toISOString().slice(0, 10) === value;
 }
 
 function afterDays(today, days) {
@@ -11,6 +11,7 @@ function afterDays(today, days) {
   // Use UTC only for arithmetic on an already-local calendar date.
   const date = new Date(today + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + days);
+  if (date.getUTCFullYear() > 9999) throw new Error('Review date exceeds the supported range.');
   return date.toISOString().slice(0, 10);
 }
 
@@ -31,6 +32,7 @@ export function addProblem(problems, id, title, today) {
 }
 
 export function dueQueue(problems, today) {
+  if (!isDate(today)) throw new Error('Invalid queue date.');
   return problems
     .filter(problem => problem.dueDate <= today)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));

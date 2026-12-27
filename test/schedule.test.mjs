@@ -89,3 +89,9 @@ test('future, missing and unsupported reviews are rejected', () => {
   assert.throws(() => review([overdue], 'p2', 'easy', '2027-03-04'), /no longer exists/);
   assert.throws(() => review([overdue], 'p1', 'skip', '2027-03-04'), /Hard or Easy/);
 });
+
+test('invalid calendar inputs cannot silently hide or misdate problems', () => {
+  assert.throws(() => dueQueue([overdue], '2027-02-29'), /date/);
+  assert.throws(() => addProblem([], 'p1', 'Orbit', '0000-03-01'), /date/);
+  assert.throws(() => review([overdue], 'p1', 'easy', '9999-12-31'), /date/);
+});

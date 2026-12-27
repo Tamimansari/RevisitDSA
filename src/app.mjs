@@ -1,5 +1,5 @@
 import { addProblem, dueQueue, intervals, review } from './schedule.mjs';
-import { load, parseBackup, save, serialize, storageKey } from './data.mjs';
+import { load, parseBackup, restore, serialize, storageKey, update } from './data.mjs';
 import { drawArtwork } from './art.mjs';
 
 const byId = id => document.getElementById(id);
@@ -11,6 +11,7 @@ const status = byId('status');
 let problems = [];
 let showAll = false;
 let needsRecovery = false;
+let midnightTimer;
 
 function today() {
   const now = new Date();
@@ -52,7 +53,8 @@ function rowFor(problem, date) {
       button.textContent = rating === 'hard' ? 'Hard · 1d' : 'Easy · ' + intervals[nextIndex] + 'd';
       button.setAttribute('aria-label', problem.title + ', ' + button.textContent);
       button.addEventListener('click', () => {
-        persist(() => review(problems, problem.id, rating, today()), problem.id);
+        const rate = current => review(current, problem.id, rating, today());
+        persist(() => update(localStorage, rate), problem.id);
       });
       actions.append(button);
     }
@@ -94,21 +96,25 @@ function reload() {
     needsRecovery = false;
     announce('');
   } catch {
+    problems = [];
     needsRecovery = true;
     announce('Could not read saved progress. Check browser storage or import a backup to recover.', true);
   }
   render();
 }
 
-function persist(change, id) {
+async function persist(write, id) {
   let next;
   try {
-    next = change();
-    save(localStorage, next);
+    // Serialize the read and write together when multiple tabs share this origin.
+    next = navigator.locks ? await navigator.locks.request(storageKey, write) : write();
   } catch (error) {
+    reload();
+    if (needsRecovery) return false;
     announce(error instanceof DOMException ? 'Could not save progress. Check browser storage.' : error.message, true);
     return false;
   }
+  if (next === null) return false;
   problems = next;
   needsRecovery = false;
   if (id) {
@@ -122,13 +128,17 @@ function persist(change, id) {
   return true;
 }
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
-  const id = crypto.randomUUID();
-  if (persist(() => addProblem(problems, id, title.value, today()), id)) {
-    form.reset();
-  }
-  title.focus();
+  if (byId('add').disabled) return;
+  const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+  const value = title.value;
+  byId('add').disabled = true;
+  const add = current => addProblem(current, id, value, today());
+  const saved = await persist(() => update(localStorage, add), id);
+  byId('add').disabled = needsRecovery;
+  if (saved && title.value === value) form.reset();
+  if (!needsRecovery) title.focus();
 });
 
 for (const filter of ['queue', 'all']) {
@@ -139,6 +149,8 @@ for (const filter of ['queue', 'all']) {
 }
 
 byId('export').addEventListener('click', () => {
+  reload();
+  if (needsRecovery) return;
   const blob = new Blob([serialize(problems)], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -148,27 +160,45 @@ byId('export').addEventListener('click', () => {
 });
 
 byId('import').addEventListener('click', () => file.click());
+
+function confirmReplacement(count, incomingCount) {
+  const current = count === null ? 'unreadable stored data' : count + ' saved problems';
+  return confirm('Replace ' + current + ' with ' + incomingCount + ' problems from this backup?');
+}
+
 file.addEventListener('change', async () => {
   const selected = file.files[0];
   if (!selected) return;
   file.value = '';
+  byId('import').disabled = true;
   try {
+    if (selected.size > 16 * 1024 * 1024) throw new Error('Choose a backup of 16 MiB or less.');
     const incoming = parseBackup(await selected.text());
-    if (needsRecovery || problems.length) {
-      const current = needsRecovery ? 'unreadable stored data' : problems.length + ' saved problems';
-      if (!confirm('Replace ' + current + ' with ' + incoming.length + ' problems from this backup?')) return;
-    }
-    persist(() => incoming);
+    await persist(() => restore(localStorage, incoming, confirmReplacement));
   } catch (error) {
     announce('Import failed. ' + error.message, true);
+  } finally {
+    byId('import').disabled = false;
   }
 });
 
 window.addEventListener('storage', event => {
   if (event.key === storageKey || event.key === null) reload();
 });
-window.addEventListener('focus', () => {
-  if (byId('today').dateTime !== today()) render();
+
+function refreshCalendar() {
+  if (byId('today').dateTime !== today()) reload();
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  clearTimeout(midnightTimer);
+  midnightTimer = setTimeout(refreshCalendar, midnight - now);
+}
+
+window.addEventListener('focus', refreshCalendar);
+window.addEventListener('pageshow', event => {
+  if (event.persisted) reload();
+  refreshCalendar();
 });
 drawArtwork();
-reload();
+refreshCalendar();

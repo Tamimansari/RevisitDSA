@@ -20,7 +20,7 @@ function validate(document) {
     if (!Number.isInteger(intervalIndex) || intervalIndex < 0 || intervalIndex >= intervals.length) {
       throw new Error(row + ' has an invalid review interval.');
     }
-    if (!isDate(dueDate) || (lastReviewed !== null && !isDate(lastReviewed))) {
+    if (!isDate(dueDate) || (lastReviewed !== null && (!isDate(lastReviewed) || lastReviewed >= dueDate))) {
       throw new Error(row + ' has an invalid date.');
     }
     return { id, title: title.trim(), intervalIndex, dueDate, lastReviewed };
@@ -49,4 +49,29 @@ export function load(storage) {
 
 export function save(storage, problems) {
   storage.setItem(storageKey, serialize(problems));
+}
+
+// Storage events can arrive after a user action in another tab.
+export function update(storage, change) {
+  const next = change(load(storage));
+  save(storage, next);
+  return next;
+}
+
+export function restore(storage, incoming, confirmReplacement) {
+  const snapshot = storage.getItem(storageKey);
+  if (snapshot !== null) {
+    let count;
+    try {
+      count = parseBackup(snapshot).length;
+    } catch {
+      count = null;
+    }
+    if (count !== 0 && !confirmReplacement(count, incoming.length)) return null;
+    if (storage.getItem(storageKey) !== snapshot) {
+      throw new Error('Saved progress changed during import. Check the list and try again.');
+    }
+  }
+  save(storage, incoming);
+  return incoming;
 }
