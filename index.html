@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RevisitDSA · Review dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><span class="mark" aria-hidden="true">&gt;_</span>Revisit<span>DSA</span></div>
+      <div class="tools">
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <button id="import"><span class="transfer" aria-hidden="true">↑</span>Import</button>
+        <button id="export"><span class="transfer" aria-hidden="true">↓</span>Export</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="heading">
+      <canvas id="scene" width="240" height="96" aria-hidden="true"></canvas>
+      <div class="summary">
+        <time id="today"></time>
+        <h1 id="heading">Review dashboard</h1>
+        <dl>
+          <div><dt>Due now</dt><dd id="due">0</dd></div>
+          <div><dt>Upcoming</dt><dd id="upcoming">0</dd></div>
+          <div><dt>Total solved</dt><dd id="total">0</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <form id="solve">
+      <label for="title">Add a solved problem</label>
+      <div class="entry">
+        <input id="title" placeholder="Enter a problem title" required autocomplete="off">
+        <button class="primary" id="add"><span aria-hidden="true">+</span>Add problem</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <section class="queue" aria-label="Problems">
+      <div class="filters" role="group" aria-label="Show problems">
+        <button id="queue" aria-pressed="true">Due now <span id="queue-count">0</span></button>
+        <button id="all" aria-pressed="false">All problems <span id="all-count">0</span></button>
+      </div>
+      <div id="empty">
+        <canvas id="book" width="42" height="32" aria-hidden="true"></canvas>
+        <h2 id="empty-heading">No problems yet</h2>
+        <p id="hint">Add a solved problem to schedule your first review for tomorrow.</p>
+      </div>
+      <ul id="list"></ul>
+    </section>
+    <footer>Progress is stored in this browser. Export a backup to move it to another device.</footer>
+  </main>
+</body>
+</html>
