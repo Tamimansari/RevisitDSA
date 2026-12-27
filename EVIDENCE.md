@@ -70,3 +70,28 @@ Application tests and browser checks are planned for Test.
 - `git commit` created `9489067` for scheduling and backups and `d20c340` for the dashboard. `git log` confirmed the requested author and committer on all four commits.
 
 Browser checks and the five acceptance tests are reserved for Stage 4.
+
+## Stage 4 — Test
+
+**Result.** All 14 Node tests passed. All five acceptance criteria also passed in headless Chrome using synthetic problems and two isolated browser contexts. The browser clock used March 1–3, 2027 at 00:15 in Asia/Kolkata to check local dates near midnight.
+
+| Criterion | Automated coverage | Browser observation |
+|---|---|---|
+| 1. Record a solve | Trimmed titles, empty input, duplicate IDs, and tomorrow’s date | Blank input created no record. Saving “River forks” on March 1 scheduled March 2. |
+| 2. Find due work | Oldest first, stable ties, and future exclusion | On March 3, the March 2 row appeared before the March 3 row. The March 4 row stayed out of the queue. |
+| 3. Reschedule | All interval transitions, the 30-day cap, Hard resets, overdue reviews, leap day, and calendar boundaries | Easy on the overdue problem scheduled March 6. Hard on the other problem scheduled March 4. Both left the queue. |
+| 4. Resume | Save and reload using in-memory storage | Closing and reopening the tab at the same origin restored all three records with identical stored values. |
+| 5. Restore | Two-record round trip, format validation, corrupt storage, and failed writes | A downloaded JSON file restored both records in a fresh context. Cancelling replacement, malformed JSON, an invalid second interval, and a simulated quota error all preserved existing progress. |
+
+**Browser evidence.** Inspected the [desktop queue](docs/evidence/desktop.png) and [375 px mobile queue](docs/evidence/mobile.png). The mobile page fit the viewport without horizontal scrolling. Chrome reported no uncaught page errors during the successful run.
+
+**Codex features and model.** Used AGENTS.md, the repository plan, file patches, shell commands, local browser automation, screenshot inspection, and Git. The session identified the model as `gpt-6.3-astra`. The active effort setting was unavailable. Testing focused on reproducible dates, isolation from real browser data, and failure cases that could lose progress.
+
+**Commands and results**
+
+- `git status --short --branch` showed a clean starting tree. `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` matched the requested personal profile.
+- `node --version` returned v22.17.0. `node --test` ran [eight scheduling tests](test/schedule.test.mjs) and [six data tests](test/data.test.mjs) with 14 passes, zero failures, and zero skips.
+- `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` each passed all 14 tests.
+- `python3 -m http.server 8000 --bind 127.0.0.1` served the app after permission to bind the local port. Stopped it after browser verification.
+- Ran a one-off `node -` script with the locally available Puppeteer 14.1.2 and Chrome 159. The first attempt stopped at an unsupported browser-context method. The retry used `createIncognitoBrowserContext()` and completed all five checks. Browser automation was separate from the committed Node suite.
+- Copied both screenshots into `docs/evidence/`, verified their bytes against the originals, and removed the disposable profile and temporary JSON files.
