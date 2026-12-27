@@ -1,0 +1,53 @@
+export const intervals = Object.freeze([1, 3, 7, 14, 30]);
+
+export function isDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function afterDays(today, days) {
+  if (!isDate(today)) throw new Error('Invalid review date.');
+  // Use UTC only for arithmetic on an already-local calendar date.
+  const date = new Date(today + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function addProblem(problems, id, title, today) {
+  if (typeof title !== 'string' || !title.trim()) {
+    throw new Error('Enter a problem title.');
+  }
+  if (typeof id !== 'string' || !id.trim() || problems.some(problem => problem.id === id)) {
+    throw new Error('Each problem needs a unique ID.');
+  }
+  return [...problems, {
+    id,
+    title: title.trim(),
+    intervalIndex: 0,
+    dueDate: afterDays(today, intervals[0]),
+    lastReviewed: null
+  }];
+}
+
+export function dueQueue(problems, today) {
+  return problems
+    .filter(problem => problem.dueDate <= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
+export function review(problems, id, rating, today) {
+  const current = problems.find(problem => problem.id === id);
+  if (!current) throw new Error('This problem no longer exists.');
+  if (current.dueDate > today) throw new Error('This problem is due later.');
+  if (rating !== 'hard' && rating !== 'easy') throw new Error('Choose Hard or Easy.');
+
+  const intervalIndex = rating === 'hard' ? 0 : Math.min(current.intervalIndex + 1, intervals.length - 1);
+  const updated = {
+    ...current,
+    intervalIndex,
+    dueDate: afterDays(today, intervals[intervalIndex]),
+    lastReviewed: today
+  };
+  return problems.map(problem => problem.id === id ? updated : problem);
+}
