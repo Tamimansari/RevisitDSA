@@ -51,3 +51,22 @@ Application tests and browser checks are planned for Test.
 - `git commit -m 'Define the learner problem and acceptance criteria'` created `d637293`. `git log -1 --stat` showed 60 insertions across the three files.
 - `rg -n 'addProblem\(|dueQueue\(|review\(|^\| [1-5]\. ' docs/PLAN.md` found three scheduling signatures and five numbered acceptance checks.
 - Only document checks apply at this stage. The Build and Test tasks in the plan are prospective.
+
+## Stage 3 — Build
+
+**Work.** Implemented the 1, 3, 7, 14, and 30-day scheduler, a browser dashboard with due and saved lists, and Hard and Easy ratings. Added localStorage persistence, JSON export, full-file validation, and confirmation before replacing records. The interface uses original canvas illustrations in `src/art.mjs` and local assets throughout.
+
+**Codex features.** Used AGENTS.md and the plan to guide edits, applied file patches, and ran shell and Git commands. Confirmed the earlier history correction with the project owner before applying it.
+
+**Model and effort.** The session identified the Build model as `gpt-6.3-astra`. The active reasoning-effort setting was unavailable. Implementation focused on date arithmetic and preserving existing data when an import or storage write fails.
+
+**Commands and results**
+
+- `git status --short --branch` showed a clean starting tree. `git remote` listed no remotes. Read the brief, plan, instructions, and evidence with `cat`.
+- Set repository-local `user.name` and `user.email` with `git config --local`. Both `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` returned the requested personal identity.
+- A Python script used `git commit-tree` and `git update-ref` to correct author and committer metadata. It verified identical file trees before updating main. The Understand commit changed from `d637293` to `e4c078c`, and Plan from `3162c8d` to `a8ce1fb`.
+- `node --check` passed separately for `src/schedule.mjs`, `src/data.mjs`, `src/app.mjs`, and `src/art.mjs`. Rechecked the app module after the last edit.
+- Staged the scheduler and data layer, then the interface, with `git add`. Each `git diff --cached --check` passed. `git diff --cached --stat` showed two files and four files respectively.
+- `git commit` created `9489067` for scheduling and backups and `d20c340` for the dashboard. `git log` confirmed the requested author and committer on all four commits.
+
+Browser checks and the five acceptance tests are reserved for Stage 4.
