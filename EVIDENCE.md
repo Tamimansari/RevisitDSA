@@ -2,26 +2,29 @@
 
 ## Stage summary
 
-| Stage | Main Codex features used | Model | Effort | Commits |
+**Codex chat settings checked on 29 December 2026.** The project chat showed `gpt-6.3-astra` with **High** reasoning effort during the submission review. Per-turn picker settings were unavailable. The table uses the [original stage records](https://github.com/Tamimansari/RevisitDSA/blob/5e65a29524564751e0296220e0c59fa4aefd307d/EVIDENCE.md) for historical claims. A request for higher effort does not establish the selected level.
+
+| Stage | Main Codex features used | Model recorded at the time | Reasoning effort | Commits |
 |---|---|---|---|---|
 | 1. Understand | Shell, Markdown patches, AGENTS.md | not verified | not verified | `e4c078c` |
-| 2. Plan | AGENTS.md, shell, patch editing, Git | not verified | not verified | `a8ce1fb` |
-| 3. Build | AGENTS.md, code patches, shell, Git | not verified | not verified | `9489067`, `d20c340`, `a195291` |
-| 4. Test | Node tests, browser automation, screenshots | not verified | not verified | `3d46ff6` |
-| 5. Review | Diff review, regression tests, Chrome checks | not verified | not verified | `089c9c2` |
-| 6. Document | Source inspection, image viewing, Markdown patches | not verified | not verified | `456b91a` |
-| 7. Ship | In-app browser, Git, GitHub API, Pages verification | not verified | not verified | `cdc8e82` |
-| 8. Automate | Workflow editing, GitHub API, Actions logs | not verified | not verified | `4b41599`, `5e65a29` |
+| 2. Plan | AGENTS.md, shell, patch editing, Git | not verified | Higher effort requested, setting not verified | `a8ce1fb` |
+| 3. Build | AGENTS.md, code patches, shell, Git | `gpt-6.3-astra` | not verified | `9489067`, `d20c340`, `a195291` |
+| 4. Test | Node tests, browser automation, screenshots | `gpt-6.3-astra` | not verified | `3d46ff6` |
+| 5. Review | Diff review, regression tests, Chrome checks | `gpt-6.3-astra` | Higher effort requested, setting not verified | `089c9c2` |
+| 6. Document | Source inspection, image viewing, Markdown patches | `gpt-6.3-astra` | not verified | `456b91a` |
+| 7. Ship | In-app browser, Git, GitHub API, Pages verification | `gpt-6.3-astra` | not verified | `cdc8e82` |
+| 8. Automate | Workflow editing, GitHub API, Actions logs | GPT-6 family, variant not verified | not verified | `4b41599`, `5e65a29` |
+| Submission review | Chat settings, Git history, manual diff review | `gpt-6.3-astra` | High | [PR #2 commits](https://github.com/Tamimansari/RevisitDSA/pull/2/commits) |
 
-The original picker settings could not be confirmed. Commit IDs reflect the corrected author history described in Stage 3.
+Commit IDs reflect the corrected author history described in Stage 3.
 
 ## Stage 1 — Understand
 
 **Work.** Created a separate local repository. Defined the learner’s problem, the role of bookmarks and spreadsheets, the release boundaries, and five observable acceptance criteria. Wrote contributor instructions for the staged workflow, local development, testing, data handling, and commits.
 
-**Codex features.** Used the workspace shell to inspect and initialize the repository and the patch tool to author Markdown. Created the project’s AGENTS.md for subsequent stages. This stage involved checking scope and calendar examples, followed by routine documentation edits.
+**Codex features.** Used the workspace shell to inspect and initialize the repository and the patch tool to author Markdown. Created the project’s AGENTS.md for subsequent stages.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** Both settings are not verified. The scope check covered the learner problem and five acceptance criteria.
 
 **Commands and results**
 
@@ -36,7 +39,7 @@ The original picker settings could not be confirmed. Commit IDs reflect the corr
 
 **Codex features.** Consulted AGENTS.md and the Stage 1 brief, used the workspace shell for inspection and document checks, and the patch tool for the plan and this log.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** Both settings are not verified. Higher effort was requested to work through interval boundaries and failed imports before writing code.
 
 **Commands and results** (from the repository root)
 
@@ -71,9 +74,9 @@ Planning focused on the interval index at both ends of the ladder, actual review
 
 **Work.** Implemented the 1, 3, 7, 14, and 30-day scheduler, a browser dashboard with due and saved lists, and Hard and Easy ratings. Added localStorage persistence, JSON export, full-file validation, and confirmation before replacing records. The interface uses original canvas illustrations in `src/art.mjs` and local assets throughout.
 
-**Codex features.** Used AGENTS.md and the plan to guide edits, applied file patches, and ran shell and Git commands. Confirmed the earlier history correction with the project owner before applying it. Implementation focused on date arithmetic and preserving existing data when an import or storage write fails.
+**Codex features.** Used AGENTS.md and the plan to guide edits, applied file patches, and ran shell and Git commands. Confirmed the earlier history correction with the project owner before applying it.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** The Build log records `gpt-6.3-astra`. Effort — not verified. The main risks were calendar arithmetic and losing saved data during a failed restore.
 
 **Commands and results**
 
@@ -100,9 +103,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 **Browser evidence.** Inspected the [desktop queue](docs/evidence/desktop.png) and [375 px mobile queue](docs/evidence/mobile.png). The mobile page fit the viewport without horizontal scrolling. Chrome reported no uncaught page errors during the successful run.
 
-**Codex features.** Used AGENTS.md, the repository plan, file patches, shell commands, local browser automation, screenshot inspection, and Git. Testing focused on reproducible dates, isolation from real browser data, and failure cases that could lose progress.
+**Codex features.** Used AGENTS.md, the repository plan, file patches, shell commands, local browser automation, screenshot inspection, and Git.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** The Test log records `gpt-6.3-astra`. Effort — not verified. Fixed dates and isolated browser contexts made the five workflows reproducible.
 
 **Commands and results**
 
@@ -129,7 +132,7 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 **Codex features.** Used AGENTS.md, source and Git diff inspection, patch editing, the shell, Node’s built-in runner and disposable Chrome contexts.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** The Review log records `gpt-6.3-astra`. Higher effort was requested to trace concurrent edits and storage recovery. The selected level is not verified.
 
 **Commands and results**
 
@@ -142,9 +145,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 **Work.** Wrote the [README](README.md) with local setup, the review workflow, a worked example for an overdue problem, backup and restore instructions, and the test command. Embedded the existing desktop and mobile screenshots and linked each to its full-size image.
 
-**Codex features.** Used AGENTS.md, source inspection, the workspace shell, image viewing, file patches, and Git. This stage focused on checking the instructions against the actual controls, storage behavior, and test output.
+**Codex features.** Used AGENTS.md, source inspection, the workspace shell, image viewing, file patches, and Git.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** The Document log records `gpt-6.3-astra`. Effort — not verified. The task was to compare setup instructions and screenshots with the working dashboard.
 
 **Commands and results**
 
@@ -159,9 +162,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 **Live verification.** The URL initially returned HTTP 404 during the first build. GitHub then reported the [deployment of 456b91a](https://github.com/Tamimansari/RevisitDSA/actions/runs/52359402160) as built. The dashboard displayed the local date and responded to switching between **All problems** and **Due now**.
 
-**Codex features.** Used AGENTS.md, the plugin-management skill to check available GitHub capabilities, the in-app browser, shell commands, Git, GitHub’s API, and patch editing. Verification focused on publishing to the intended account and comparing the deployed files with the local source.
+**Codex features.** Used AGENTS.md, the plugin-management skill to check available GitHub capabilities, the in-app browser, shell commands, Git, GitHub’s API, and patch editing.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** The Ship log records `gpt-6.3-astra`. Effort — not verified. Deployment checks compared the live files with the local source.
 
 **Commands and results**
 
@@ -175,9 +178,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 **Work.** Added the [Tests workflow](.github/workflows/tests.yml) for pushes and pull requests, with no branch or path filters. It uses the Ubuntu runner’s preinstalled Node.js, grants read-only access to repository contents, and runs the suite without installing packages.
 
-**Codex features.** Used AGENTS.md, patch editing, the shell, Git, and the GitHub API to inspect Actions runs and job logs. This small workflow change needed direct verification of both event types.
+**Codex features.** Used AGENTS.md, patch editing, the shell, Git, and the GitHub API to inspect Actions runs and job logs.
 
-**Model and effort.** Model — not verified. Effort — not verified.
+**Model and effort.** The Automate log identifies the GPT-6 family. The exact model and effort are not verified. Separate push and pull request runs tested both triggers.
 
 **Commands and results**
 
