@@ -1,0 +1,39 @@
+name: Live check
+
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays at 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the dashboard and app module
+        id: live
+        run: |
+          base=https://tamimansari.github.io/RevisitDSA/
+          failed=0
+          for url in "$base" "${base}src/app.mjs"; do
+            if status=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' "$url"); then
+              [[ "$status" == 200 ]] || failed=1
+              result="HTTP $status"
+            else
+              result="Request failed (curl exit $?)"
+              failed=1
+            fi
+            echo "- $url — $result" | tee -a results.txt
+          done
+          exit "$failed"
+      - name: Report an outage
+        if: failure() && steps.live.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> results.txt
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "RevisitDSA live check failed" --body-file results.txt
