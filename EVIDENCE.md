@@ -147,3 +147,16 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 - The GitHub CLI was unavailable and SSH authentication failed. The signed-in browser and GitHub API confirmed the same owner, `Tamimansari`. Used the existing HTTPS sign-in with Python and `curl` to create the repository and configure Pages.
 - `git remote add origin https://github.com/Tamimansari/RevisitDSA.git` and `git push -u origin main` published the local branch. `git rev-parse main origin/main` returned matching commit IDs.
 - A Python check using `curl` verified HTTP 200 responses and byte-for-byte matches for `index.html`, `styles.css`, and all four JavaScript modules. Each module was served as `text/javascript`.
+
+## Stage 8 — Automate
+
+**Work.** Added the [Tests workflow](.github/workflows/tests.yml) for pushes and pull requests, with no branch or path filters. It uses the Ubuntu runner’s preinstalled Node.js, grants read-only access to repository contents, and runs the suite without installing packages.
+
+**Codex features and model.** Used AGENTS.md, patch editing, the shell, Git, and the GitHub API to inspect Actions runs and job logs. The session identified Codex as GPT-6 based. The exact model variant and reasoning effort were unavailable. This small workflow change needed direct verification of both event types.
+
+**Commands and results**
+
+- `git status --short --branch` showed a clean starting tree. `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` matched the requested profile.
+- `node --test` passed all 20 tests locally on Node.js v22.17.0. `git diff --cached --check` passed before committing the workflow as `4b41599`.
+- `git push -u origin ci/run-tests` triggered the [branch push run](https://github.com/Tamimansari/RevisitDSA/actions/runs/52361835383). Opening [pull request #1](https://github.com/Tamimansari/RevisitDSA/pull/1) triggered a separate [pull request run](https://github.com/Tamimansari/RevisitDSA/actions/runs/52361873666). Python and `curl` retrieved both job logs. Each reported Node.js v24.24.0, 20 passes, zero failures, and zero skips.
+- `git switch main`, `git merge --ff-only ci/run-tests`, and `git push origin main` published the tested commit. GitHub marked the pull request as merged.
