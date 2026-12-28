@@ -118,3 +118,16 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 - `node --test --test-reporter=spec` passed the original 14 tests. Five new checks initially failed, including three that required the new storage helpers. After fixes, 19 passed. A sixth regression test covered replacing a populated list with an empty backup.
 - `node --test` passed 20 of 20 with no skips. `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` each passed all 20. `node --check src/app.mjs` and `git diff --check` passed.
 - `python3 -m http.server 8000 --bind 127.0.0.1` served the local app. One-off `node -` scripts used Puppeteer and Chrome 159. The combined rerun passed after the scripts waited for asynchronous saves and brought each tab to the front before checking its UI. Stopped the server and removed the temporary profile and fixtures.
+
+## Stage 6 — Document
+
+**Work.** Wrote the [README](README.md) with local setup, the review workflow, a worked example for an overdue problem, backup and restore instructions, and the test command. Embedded the existing desktop and mobile screenshots and linked each to its full-size image.
+
+**Codex features and model.** Used AGENTS.md, source inspection, the workspace shell, image viewing, file patches, and Git. The session identified the model as `gpt-6.3-astra`. The reasoning-effort setting was unavailable. This stage focused on checking the instructions against the actual controls, storage behavior, and test output.
+
+**Commands and results**
+
+- `git status --short --branch` showed a clean starting tree. `git ls-files` confirmed both screenshot paths. `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` matched the requested profile.
+- `cat` and `tail` checked the app, project rules, and prior verification records. The README uses the local server command verified in Stages 4 and 5.
+- `python3 --version` returned Python 3.10.2. `node --version` returned v22.17.0. `node --test` passed all 20 tests with zero failures and zero skips.
+- A one-off `python3 -` check resolved all six distinct local README targets and verified both PNG files, image embeds, and full-size links.
