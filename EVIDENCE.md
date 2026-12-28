@@ -160,3 +160,17 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 - `node --test` passed all 20 tests locally on Node.js v22.17.0. `git diff --cached --check` passed before committing the workflow as `4b41599`.
 - `git push -u origin ci/run-tests` triggered the [branch push run](https://github.com/Tamimansari/RevisitDSA/actions/runs/52361835383). Opening [pull request #1](https://github.com/Tamimansari/RevisitDSA/pull/1) triggered a separate [pull request run](https://github.com/Tamimansari/RevisitDSA/actions/runs/52361873666). Python and `curl` retrieved both job logs. Each reported Node.js v24.24.0, 20 passes, zero failures, and zero skips.
 - `git switch main`, `git merge --ff-only ci/run-tests`, and `git push origin main` published the tested commit. GitHub marked the pull request as merged.
+
+## Submission checks — 29 December 2026
+
+**Codex features.** Used AGENTS.md, shell commands, Git, patch editing, the GitHub API, Actions logs, browser inspection, and the OpenAI docs skill.
+
+**Model and effort.** Model — not verified. Effort — not verified.
+
+**Commands and results**
+
+- `git log --reverse --format='%h %s' --stat` and a Python check matched the eight stages to all 11 original commits. [PR #2](https://github.com/Tamimansari/RevisitDSA/pull/2) contains the evidence corrections (`b883ad1`) and MIT license for Tamimansari (`07117c4`). Both GitHub test checks passed.
+- Used Python and `curl` to post [the review request](https://github.com/Tamimansari/RevisitDSA/pull/2#issuecomment-8161126893). At the time of this check, Codex had neither reacted nor submitted a review. GitHub showed no installed apps for the owner, so the PR remained open.
+- `bash -n` checked both workflow scripts. Five simulated HTTP and network cases passed. After `git push origin main` published `8ea7509`, a single GitHub API dispatch ran the [weekly live check](https://github.com/Tamimansari/RevisitDSA/actions/runs/52364255749) manually. The dashboard and `src/app.mjs` both returned HTTP 200. GitHub skipped issue creation.
+- `git merge-base --is-ancestor 4b4159978e580a9d1d88ee4fdc55634894ddf916 origin/main` succeeded. `git push --force-with-lease=refs/heads/ci/run-tests:4b4159978e580a9d1d88ee4fdc55634894ddf916 origin --delete ci/run-tests` removed the merged branch. `git ls-remote --heads origin` confirmed its removal.
+- On the PR branch, `git diff --exit-code 5e65a29 HEAD -- src test styles.css index.html` showed no app or test changes. `node --test` passed all 20 tests with zero failures, cancellations, or skips.
