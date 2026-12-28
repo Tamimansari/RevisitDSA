@@ -131,3 +131,19 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 - `cat` and `tail` checked the app, project rules, and prior verification records. The README uses the local server command verified in Stages 4 and 5.
 - `python3 --version` returned Python 3.10.2. `node --version` returned v22.17.0. `node --test` passed all 20 tests with zero failures and zero skips.
 - A one-off `python3 -` check resolved all six distinct local README targets and verified both PNG files, image embeds, and full-size links.
+
+## Stage 7 — Ship
+
+**Published.** Created the [public GitHub repository](https://github.com/Tamimansari/RevisitDSA), pushed all eight existing commits, and enabled [RevisitDSA on GitHub Pages](https://tamimansari.github.io/RevisitDSA/) from the root of `main`. Added the live link to the README and repository homepage.
+
+**Live verification.** The URL initially returned HTTP 404 during the first build. GitHub then reported the [deployment of 456b91a](https://github.com/Tamimansari/RevisitDSA/actions/runs/52359402160) as built. The dashboard displayed the local date and responded to switching between **All problems** and **Due now**.
+
+**Codex features and model.** Used AGENTS.md, the plugin-management skill to check available GitHub capabilities, the in-app browser, shell commands, Git, GitHub’s API, and patch editing. The session identified the model as `gpt-6.3-astra`. The reasoning-effort setting was unavailable. Verification focused on publishing to the intended account and comparing the deployed files with the local source.
+
+**Commands and results**
+
+- `git status --short --branch`, `git ls-files`, `git log`, and `rg` checked the starting tree, tracked files, history, and potential credential patterns. `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` confirmed the requested commit identity.
+- `node --test --test-reporter=dot` passed all 20 tests.
+- The GitHub CLI was unavailable and SSH authentication failed. The signed-in browser and GitHub API confirmed the same owner, `Tamimansari`. Used the existing HTTPS sign-in with Python and `curl` to create the repository and configure Pages.
+- `git remote add origin https://github.com/Tamimansari/RevisitDSA.git` and `git push -u origin main` published the local branch. `git rev-parse main origin/main` returned matching commit IDs.
+- A Python check using `curl` verified HTTP 200 responses and byte-for-byte matches for `index.html`, `styles.css`, and all four JavaScript modules. Each module was served as `text/javascript`.

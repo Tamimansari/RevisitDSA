@@ -2,6 +2,10 @@
 
 RevisitDSA helps you decide which data structures and algorithms problems to practice again. Save a title after solving a problem, then rate how easily you recalled the solution at each review. The app uses spaced repetition to schedule your next attempt.
 
+[Open RevisitDSA on GitHub Pages](https://tamimansari.github.io/RevisitDSA/)
+
+If you practiced locally, use **Export** on your local dashboard and **Import** on the live site to bring your progress across.
+
 ## Setup and local use
 
 RevisitDSA runs in a modern browser using plain HTML, CSS, and JavaScript. All assets are local. You can run the app without installing packages, creating an account, or configuring API keys.
