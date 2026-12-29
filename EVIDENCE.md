@@ -233,3 +233,11 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Codex.** Used Git diff review, a Node probe and Chrome with `gpt-6.3-astra` and High effort to check link safety and compatibility. `node --input-type=module -` reproduced a failure without `URL.canParse` and allowed embedded user information. Switched to the URL constructor and rejected sign-in details before storage or export.
 
 **Results.** The probe and `node --test` passed after the fix (25 tests, no failures or skips). A fresh `node -` Chrome run passed with `URL.canParse` disabled, including a check that unreadable storage disabled sample loading and remained intact. Compared the CSP with `git show main:index.html` and `diff` and found no change. `git diff --check main` passed. Stopped the loopback server and removed test files.
+
+## PatternPath | 1. Plan
+
+**Work.** Updated [the brief](docs/PROBLEM.md) and wrote [the v2 plan](docs/PLAN2.md). The design separates a solution’s step order from its prerequisite order and keeps legacy reviews schedulable without guessing techniques.
+
+**Codex.** Used AGENTS.md, chat settings, source inspection, Markdown editing and Git. The chat reported `gpt-6.3-astra` with High reasoning effort. Planning focused on cycle handling, ranking ties and migration without loss of progress.
+
+**Checks.** `git status -sb` and `git log -5 --oneline` identified the clean problem-tools baseline at `6c56ce8`. `git switch -c feature/patternpath` created a separate branch. A one-off `python3 -` document check mapped nine criteria to seven test groups, resolved the local plan links and matched the v1 storage key to `src/data.mjs`. `git diff --cached --check` passed. No application code or runtime tests were part of this stage.
