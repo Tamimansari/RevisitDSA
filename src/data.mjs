@@ -229,21 +229,28 @@ function commit(storage, expected, candidate) {
   return { library, revision: { raw, legacy: null } };
 }
 
+function libraryFrom(revision) {
+  if (revision.raw !== null) return validateLibrary(JSON.parse(revision.raw));
+  if (revision.legacy !== null) return migrateV1(JSON.parse(revision.legacy));
+  return emptyLibrary();
+}
+
 export function openLibrary(storage) {
   const revision = snapshot(storage);
-  if (revision.raw !== null) {
-    return { library: validateLibrary(JSON.parse(revision.raw)), revision };
+  const library = libraryFrom(revision);
+  if (revision.legacy === null) return { library, revision };
+  try {
+    return { ...commit(storage, revision, library), migrated: true };
+  } catch (error) {
+    // Keep the validated v1 snapshot exportable. The next edit retries the write.
+    if (error.name !== 'QuotaExceededError') throw error;
+    return { library, revision };
   }
-  if (revision.legacy !== null) {
-    const migrated = migrateV1(JSON.parse(revision.legacy));
-    return { ...commit(storage, revision, migrated), migrated: true };
-  }
-  return { library: emptyLibrary(), revision };
 }
 
 export function changeLibrary(storage, revision, change) {
   unchanged(storage, revision);
-  const current = revision.raw === null ? emptyLibrary() : validateLibrary(JSON.parse(revision.raw));
+  const current = libraryFrom(revision);
   const next = change(current);
   return next === null ? null : commit(storage, revision, next);
 }

@@ -93,8 +93,9 @@ export function createEditors(getState, save) {
   byId('add-step').onclick = () => appendStep().focus();
   byId('problem-form').onsubmit = event => {
     event.preventDefault();
+    const previous = editing;
     const draft = {
-      id: editing?.id ?? makeId(),
+      id: previous?.id ?? makeId(),
       title: byId('title').value,
       link: byId('link').value.trim() || undefined,
       platform: byId('platform').value,
@@ -107,9 +108,9 @@ export function createEditors(getState, save) {
       }))
     };
     save(current => {
-      const problem = scheduleProblem(draft, editing, today());
-      if (editing?.status === 'solved') {
-        const reset = draft.status === 'planned' || editing.steps.some(old =>
+      const problem = scheduleProblem(draft, previous, today());
+      if (previous?.status === 'solved') {
+        const reset = draft.status === 'planned' || previous.steps.some(old =>
           old.techniqueId !== null && draft.steps.some(s => s.id === old.id && s.techniqueId !== old.techniqueId));
         if (reset && !confirm('This edit resets review history for the affected steps. Save changes?')) return null;
       }

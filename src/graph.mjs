@@ -35,7 +35,10 @@ function cycleMessage(byId, pending) {
 }
 
 export function orderTechniques(techniques, targets) {
-  const byId = new Map(techniques.map(t => [t.id, t]));
+  return orderFromIndex(new Map(techniques.map(t => [t.id, t])), targets);
+}
+
+function orderFromIndex(byId, targets) {
   const ids = closure(byId, targets ?? byId.keys());
   const children = new Map(Array.from(ids, id => [id, []]));
   const pending = new Map();
@@ -163,9 +166,8 @@ export function suggestions(index) {
     if (fresh.length !== 1) continue;
     const [id] = fresh;
     if (!gaps.has(id)) {
-      const needs = closure(index.techniques, [id]);
-      gaps.set(id, [...needs].filter(key => key !== id && !index.known.has(key))
-        .map(key => index.techniques.get(key)));
+      const path = orderFromIndex(index.techniques, [id]);
+      gaps.set(id, path.filter(t => t.id !== id && !index.known.has(t.id)));
     }
     results.push({ problem, technique: index.techniques.get(id), missing: gaps.get(id), reused: ids.size - 1 });
   }

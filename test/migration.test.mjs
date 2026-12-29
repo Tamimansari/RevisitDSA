@@ -7,6 +7,7 @@ import {
 import { buildIndex, learningPath } from '../src/graph.mjs';
 import { rateStep, scheduleProblem, stepQueue } from '../src/schedule.mjs';
 import { emptyLibrary, withExamples } from '../src/seed.mjs';
+import { withEditorSave } from '../src/ui.mjs';
 
 const old = {
   version: 1,
@@ -224,13 +225,52 @@ test('a second tab changing data before an edit or during approval wins', () => 
   assert.equal(store.getItem(libraryKey), other);
 });
 
-test('quota failures do not replace v1 on startup or v2 during restore', () => {
+test('closing an editor aborts its queued lock request before the next edit', async () => {
+  const dialog = new EventTarget();
+  const submit = { disabled: false };
+  const error = { textContent: 'Previous error' };
+  dialog.querySelector = selector => selector === '.error' ? error : submit;
+  let pending;
+  const queued = withEditorSave(dialog, signal => new Promise((resolve, reject) => {
+    pending = signal;
+    signal.addEventListener('abort', () => reject(signal.reason));
+  }));
+  assert.equal(submit.disabled, true);
+  assert.equal(error.textContent, '');
+  assert.equal(await withEditorSave(dialog, () => assert.fail('Duplicate submission')), null);
+  dialog.dispatchEvent(new Event('close'));
+  assert.equal(pending.aborted, true);
+  assert.equal(await queued, null);
+  assert.equal(submit.disabled, false);
+  assert.equal(await withEditorSave(dialog, signal => !signal.aborted), true);
+  await assert.rejects(withEditorSave(dialog, () => { throw new Error('Write failed'); }), /Write failed/);
+  assert.equal(submit.disabled, false);
+});
+
+test('a full store keeps v1 available for export and the next edit retries migration', () => {
+  const store = memory({ [storageKey]: raw });
+  const write = store.setItem;
+  store.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); };
+  const pending = openLibrary(store);
+  assert.equal(pending.revision.legacy, raw);
+  assert.deepEqual(parseLibrary(serializeLibrary(pending.library)), parseLibrary(raw));
+  assert.equal(store.getItem(libraryKey), null);
+  assert.throws(() => changeLibrary(store, pending.revision, lib => removeTechnique(lib, 'grid')), /Full/);
+  store.setItem = write;
+  const result = changeLibrary(store, pending.revision, lib => removeTechnique(lib, 'grid'));
+  assert.equal(result.revision.legacy, null);
+  assert.deepEqual(openLibrary(store).library, removeTechnique(parseLibrary(raw), 'grid'));
+  assert.equal(store.getItem(storageKey), raw);
+  assert.equal(store.writes, 1);
+});
+
+test('other storage errors still surface and failed restores do not replace either version', () => {
   for (const initial of [{ [storageKey]: raw }, { [libraryKey]: serializeLibrary(populated()) }]) {
     const store = memory(initial);
-    store.setItem = () => { throw new Error('Quota exceeded'); };
+    store.setItem = () => { throw new Error('Storage unavailable'); };
     const before = snapshot(store);
-    if (before.legacy) assert.throws(() => openLibrary(store), /Quota/);
-    assert.throws(() => restoreLibrary(store, before, emptyLibrary(), () => true), /Quota/);
+    if (before.legacy) assert.throws(() => openLibrary(store), /Storage unavailable/);
+    assert.throws(() => restoreLibrary(store, before, emptyLibrary(), () => true), /Storage unavailable/);
     assert.deepEqual(snapshot(store), before);
   }
 });

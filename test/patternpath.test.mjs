@@ -119,11 +119,24 @@ test('suggestions count distinct techniques, then rank by gaps, reuse, difficult
   assert.deepEqual(suggestions(buildIndex(library(...lib.problems.slice(0, 3)))), []);
 });
 
-test('blocked targets count transitive gaps without inferring knowledge from a solved child', () => {
+test('blocked targets list gaps in learning order without inferring knowledge from a solved child', () => {
   const lib = library(solve(problem('done', ['grid'])), problem('two', ['end']), problem('one', ['mid']));
   lib.techniques.push(technique('mid', 'bfs'), technique('end', 'mid'));
   const rows = suggestions(buildIndex(lib));
-  assert.deepEqual(rows.map(r => r.missing.map(t => t.id)), [['bfs'], ['mid', 'bfs']]);
+  assert.deepEqual(rows.map(r => r.missing.map(t => t.id)), [['bfs'], ['bfs', 'mid']]);
+});
+
+test('a renamed seed cannot also substitute for a missing technique in the sample pack', () => {
+  for (const [removed, renamed] of [['grid', 'binary'], ['answer', 'bfs']]) {
+    const original = emptyLibrary();
+    const name = original.techniques.find(t => t.id === removed).name;
+    const lib = removeTechnique(original, removed);
+    lib.techniques.find(t => t.id === renamed).name = name;
+    let n = 0;
+    assert.throws(() => withExamples(lib, () => String(++n)), /before loading examples/);
+    assert.equal(n, 0);
+    assert.deepEqual(lib.problems, []);
+  }
 });
 
 test('sample append uses fresh IDs, respects edits and never silently restores a removed seed', () => {

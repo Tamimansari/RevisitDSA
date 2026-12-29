@@ -1,5 +1,26 @@
 export const byId = id => document.getElementById(id);
 
+// A dialog can close and reopen for a different record while another tab holds the lock.
+export async function withEditorSave(dialog, request) {
+  if (!dialog) return request();
+  const submit = dialog.querySelector('button.primary');
+  if (submit.disabled) return null;
+  submit.disabled = true;
+  dialog.querySelector('.error').textContent = '';
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  dialog.addEventListener('close', cancel);
+  try {
+    return await request(controller.signal);
+  } catch (error) {
+    if (controller.signal.aborted) return null;
+    throw error;
+  } finally {
+    dialog.removeEventListener('close', cancel);
+    submit.disabled = false;
+  }
+}
+
 export function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;

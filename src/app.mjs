@@ -8,7 +8,7 @@ import { stepQueue } from './schedule.mjs';
 import { withExamples } from './seed.mjs';
 import { createEditors } from './editors.mjs';
 import { showView } from './views.mjs';
-import { byId, makeId, today } from './ui.mjs';
+import { byId, makeId, today, withEditorSave } from './ui.mjs';
 
 const state = { view: 'library', selected: null, section: 'steps', library: null };
 const editors = createEditors(() => state, save);
@@ -62,6 +62,7 @@ function render() {
     for (const key of ['due', 'solved', 'known']) byId(key).textContent = '–';
     return;
   }
+  byId('migration-warning').hidden = state.revision.legacy === null;
   if (!state.index.problems.has(state.selected)) state.selected = null;
   const queue = stepQueue(state.library.problems, date);
   byId('due').textContent = byId('due-count').textContent = queue.length;
@@ -81,8 +82,8 @@ function accept(result) {
   state.index = buildIndex(result.library);
 }
 
-function locked(operation) {
-  return navigator.locks ? navigator.locks.request(libraryKey, operation) : operation();
+function locked(operation, signal) {
+  return navigator.locks ? navigator.locks.request(libraryKey, { signal }, operation) : operation();
 }
 
 async function reload() {
@@ -99,14 +100,11 @@ async function reload() {
 
 async function save(change, options) {
   const { revision = state.revision, dialog, message, done, openProblem: selected } = options;
-  const submit = dialog?.querySelector('button.primary');
-  if (submit) {
-    if (submit.disabled) return;
-    submit.disabled = true;
-    dialog.querySelector('.error').textContent = '';
-  }
   try {
-    const result = await locked(() => changeLibrary(localStorage, revision, change));
+    const result = await withEditorSave(dialog, signal => locked(() => {
+      if (dialog && (!dialog.open || signal.aborted)) return null;
+      return changeLibrary(localStorage, revision, change);
+    }, signal));
     if (!result) return;
     accept(result);
     if (selected) {
@@ -122,8 +120,6 @@ async function save(change, options) {
     const text = error instanceof DOMException ? 'Could not save. Check browser storage.' : error.message;
     if (dialog?.open) dialog.querySelector('.error').textContent = text;
     else announce(text, true);
-  } finally {
-    if (submit) submit.disabled = false;
   }
 }
 

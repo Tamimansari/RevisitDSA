@@ -31,9 +31,16 @@ const examples = [
 
 export function withExamples(library, makeId) {
   const resolved = new Map();
+  // Reserve all seed IDs before matching by name, regardless of seed order.
+  const seedIds = new Set(techniques.map(([id]) => id));
   for (const [id, name] of techniques) {
-    const match = library.techniques.find(t => t.id === id)
-      ?? library.techniques.find(t => t.name.toLowerCase() === name.toLowerCase());
+    let match = library.techniques.find(t => t.id === id);
+    if (!match) {
+      match = library.techniques.find(t => t.name.toLowerCase() === name.toLowerCase());
+      if (match && seedIds.has(match.id)) {
+        throw new Error('Rename “' + name + '” and add it as a separate technique before loading examples.');
+      }
+    }
     if (!match) throw new Error('Add “' + name + '” to Techniques before loading examples.');
     resolved.set(id, match.id);
   }
