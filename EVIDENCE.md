@@ -249,3 +249,15 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Codex.** Used AGENTS.md, [the v2 plan](docs/PLAN2.md), file patches, shell commands and Git. Chat settings showed `gpt-6.3-astra` with High effort for graph ordering, step identity and migration safeguards.
 
 **Build checks.** `node --check` passed for all nine modules in `src/`. A one-off `python3 -` static check found 47 unique HTML IDs, resolved literal ID references and 49 local named imports, and confirmed the CSP matched the previous commit. `git diff --cached --check` passed. Runtime migration checks, automated tests and browser verification are reserved for Test. The optional SVG graph remains deferred.
+
+## PatternPath | 3. Test
+
+**Work.** Added 26 Node tests across [graph and step behaviour](test/patternpath.test.mjs) and [migration and storage](test/migration.test.mjs). Used invented records, fixed calendar dates and in-memory storage for the nine [acceptance criteria](docs/PROBLEM.md). No app changes or installs.
+
+**Codex.** Used AGENTS.md, [the test plan](docs/PLAN2.md), shell commands, Git and one-off browser automation. Chat settings reported `gpt-6.3-astra` with High effort for graph edge cases, calendar boundaries and storage races.
+
+**Automated results.** `node --test` passed 25/25 before the additions and 51/51 afterward on Node v22.17.0, with zero failures or skips. `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` both passed. Coverage includes cycle diagnostics, ordering and ranking ties, linked problems, review intervals, cancellation, stale writes and quota failures.
+
+**Migration.** In disposable Chrome profiles, the same linked and unlinked v1 solves migrated identically from localStorage and a JSON file. Classification preserved the schedule across two reloads and left v1 untouched. Empty imports, corrupt storage recovery, canceled replacements and malformed, oversized or cyclic files behaved as planned. A downloaded v2 backup restored the saved library exactly.
+
+**Browser checks.** Served locally with `python3 -m http.server 0 --bind 127.0.0.1` and ran `node -` scripts with existing Puppeteer and Chrome 159. Fixed a selector helper in the harness and reran a stalled two-tab check with explicit tab focus. Verified search, sample append, deletion, relationships, paths, suggestions, graph edits, repeated-step reorder, ratings, simulated midnight and focus refresh, and stale-editor protection. Keyboard actions worked and checked layouts had no horizontal overflow at 320, 375 and 1200 px. Literal text, unsafe URL rejection and new-tab opener/referrer isolation passed. No page errors or external page requests appeared on successful runs. `diff` against the CSP in `git show 6c56ce8:index.html` found no change. Stopped the server and removed disposable profiles and backups.
