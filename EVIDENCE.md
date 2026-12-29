@@ -215,3 +215,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Plan.** Add criteria 6 and 7. Reuse the storage update path for confirmed deletion and sample insertion, share link validation across entry and backups, then test cancellation, reloads and safe new tabs in Chrome.
 
 **Checks.** `node --test` passed the original 20 tests. `rg -c '^[1-7]\. ' docs/PROBLEM.md` returned 7 and `git diff --check` passed.
+
+## Problem tools | Build
+
+**Codex.** Used file patches and shell checks with `gpt-6.3-astra` and High effort to keep confirmations safe across tabs. Added ID-based deletion, three local-date samples and optional links validated on entry, import and export. The existing security policy is unchanged.
+
+**Checks.** `node --check` passed for `src/app.mjs`, `src/data.mjs` and `src/schedule.mjs`. `git diff --check` passed. `node --test` passed all 20 existing tests.
