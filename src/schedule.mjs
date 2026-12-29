@@ -18,8 +18,18 @@ function afterDays(today, days) {
 export function validateLink(value, label = 'Problem') {
   if (value === undefined) return undefined;
   const link = typeof value === 'string' ? value.trim() : '';
-  if (!/^https?:\/\/[^/?#]/i.test(link) || /[\s\\\x00-\x1f]/.test(link) || !URL.canParse(link)) {
-    throw new Error(label + ' link must be an HTTP or HTTPS URL.');
+  const invalid = label + ' link must be an HTTP or HTTPS URL.';
+  if (!/^https?:\/\/[^/?#]/i.test(link) || /[\s\\\x00-\x1f]/.test(link)) {
+    throw new Error(invalid);
+  }
+  let url;
+  try {
+    url = new URL(link);
+  } catch {
+    throw new Error(invalid);
+  }
+  if (url.username || url.password) {
+    throw new Error(label + ' link must not contain sign-in details.');
   }
   return link;
 }

@@ -227,3 +227,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Codex.** Used Node’s test runner and an isolated Chrome 159 session via the existing Puppeteer installation. The chat showed `gpt-6.3-astra` with High effort for cancellation and persistence checks.
 
 **Results.** `node --test` passed 25 of 25, including five new tests. `python3 -m http.server 0 --bind 127.0.0.1` served the branch after loopback permission was granted. A one-off `node -` check initially read a dialog too soon and then assumed storage order matched the due queue. After waiting for confirmation and checking the rated ID, Chrome passed the sample, deletion, reload, link, export and import checks. Widths of 320, 375 and 1200 px had no horizontal overflow.
+
+## Problem tools | Review
+
+**Codex.** Used Git diff review, a Node probe and Chrome with `gpt-6.3-astra` and High effort to check link safety and compatibility. `node --input-type=module -` reproduced a failure without `URL.canParse` and allowed embedded user information. Switched to the URL constructor and rejected sign-in details before storage or export.
+
+**Results.** The probe and `node --test` passed after the fix (25 tests, no failures or skips). A fresh `node -` Chrome run passed with `URL.canParse` disabled, including a check that unreadable storage disabled sample loading and remained intact. Compared the CSP with `git show main:index.html` and `diff` and found no change. `git diff --check main` passed. Stopped the loopback server and removed test files.

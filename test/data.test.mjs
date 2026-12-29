@@ -185,7 +185,8 @@ test('unsafe, relative or malformed links cannot enter storage via form logic or
   for (const link of [
     'javascript:alert(1)', 'data:text/html,test', 'ftp://example.org', 'file:///tmp/x',
     '//example.org', '/relative', 'https://', 'https:///missing', 'https://bad host',
-    'https://example.org:99999/', '', false, null, 42, ['https://example.org']
+    'https://example.org:99999/', 'https://reader@example.org/', '', false, null, 42,
+    ['https://example.org']
   ]) {
     assert.throws(() => addProblem([], 'p', 'Paths', '2027-03-01', link), /link/);
     const problems = [first, { ...second, link }];
