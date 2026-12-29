@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RevisitDSA · Review dashboard</title>
+  <title>PatternPath · Practice dashboard</title>
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./src/app.mjs"></script>
 </head>
 <body>
   <header>
     <div class="wrap bar">
-      <div class="brand"><span class="mark" aria-hidden="true">&gt;_</span>Revisit<span>DSA</span></div>
+      <div class="brand"><span class="mark" aria-hidden="true">&gt;_</span>Pattern<span>Path</span></div>
       <div class="tools">
         <input id="file" type="file" accept=".json,application/json" hidden>
         <button id="import"><span class="transfer" aria-hidden="true">↑</span>Import</button>
-        <button id="export"><span class="transfer" aria-hidden="true">↓</span>Export</button>
+        <button id="export" disabled><span class="transfer" aria-hidden="true">↓</span>Export</button>
       </div>
     </div>
   </header>
@@ -24,43 +24,99 @@
       <canvas id="scene" width="240" height="96" aria-hidden="true"></canvas>
       <div class="summary">
         <time id="today"></time>
-        <h1 id="heading">Review dashboard</h1>
+        <h1 id="heading">Practice dashboard</h1>
         <dl>
-          <div><dt>Due now</dt><dd id="due">0</dd></div>
-          <div><dt>Upcoming</dt><dd id="upcoming">0</dd></div>
-          <div><dt>Total solved</dt><dd id="total">0</dd></div>
+          <div><dt>Steps due</dt><dd id="due">0</dd></div>
+          <div><dt>Practiced techniques</dt><dd id="known">0</dd></div>
+          <div><dt>Solved</dt><dd id="solved">0</dd></div>
         </dl>
       </div>
     </section>
 
-    <form id="solve">
-      <div class="entry">
-        <label for="title">Add a solved problem
-          <input id="title" placeholder="Enter a problem title" required autocomplete="off">
-        </label>
-        <label for="link">Problem link <span>(optional)</span>
-          <input id="link" type="url" placeholder="https://" autocomplete="off">
-        </label>
+    <p id="status" role="status"></p>
+    <section id="workspace" hidden>
+      <nav aria-label="Practice views" id="views">
+        <button id="library">Library <span id="total"></span></button>
+        <button id="next">What next</button>
+        <button id="reviews">Step reviews <span id="due-count"></span></button>
+        <button id="techniques">Techniques</button>
+      </nav>
+      <div id="toolbar">
+        <div class="search">
+          <input id="search" type="search" placeholder="Search titles, techniques or notes" aria-label="Search titles, techniques or notes">
+          <select id="filter" aria-label="Filter by status">
+            <option value="">All problems</option>
+            <option value="planned">Planned</option>
+            <option value="solved">Solved</option>
+          </select>
+        </div>
         <button class="primary" id="add"><span aria-hidden="true">+</span>Add problem</button>
       </div>
-    </form>
-    <p id="status" role="status"></p>
-    <section class="queue" aria-label="Problems">
-      <div class="queue-header">
-        <div class="filters" role="group" aria-label="Show problems">
-          <button id="queue" aria-pressed="true">Due now <span id="queue-count">0</span></button>
-          <button id="all" aria-pressed="false">All problems <span id="all-count">0</span></button>
+      <div class="panel">
+        <div id="content"></div>
+        <div id="empty" hidden>
+          <canvas id="book" width="42" height="32" aria-hidden="true"></canvas>
+          <h2 id="empty-heading"></h2>
+          <p id="hint"></p>
+          <button id="empty-action"></button>
         </div>
-        <button id="samples">Load sample problems</button>
       </div>
-      <div id="empty">
-        <canvas id="book" width="42" height="32" aria-hidden="true"></canvas>
-        <h2 id="empty-heading">No problems yet</h2>
-        <p id="hint">Add a solved problem to schedule your first review for tomorrow.</p>
-      </div>
-      <ul id="list"></ul>
+      <div id="sample-tools" hidden><button class="quiet" id="samples">Load sample problems</button></div>
     </section>
-    <footer>Progress is stored in this browser. Export a backup to move it to another device.</footer>
+    <footer>Saved in this browser. Export a backup to move your library to another device.</footer>
   </main>
+
+  <dialog id="problem-editor" aria-labelledby="problem-heading">
+    <form id="problem-form">
+      <div class="row">
+        <h2 id="problem-heading">Add problem</h2>
+        <button type="button" class="close" aria-label="Close problem editor">×</button>
+      </div>
+      <label>Problem title
+        <input id="title" required placeholder="Give the problem a short name" autocomplete="off">
+      </label>
+      <div class="fields">
+        <label>Platform<input id="platform" required placeholder="Where you practice"></label>
+        <label>Difficulty<select id="difficulty" required></select></label>
+        <label>Status<select id="progress">
+          <option value="planned">Planned</option>
+          <option value="solved">Solved</option>
+        </select></label>
+      </div>
+      <label>Problem link <span>(optional)</span><input id="link" type="url" placeholder="https://" autocomplete="off"></label>
+      <div class="row">
+        <h3>Solution steps</h3>
+        <button id="new-technique" type="button" class="quiet">+ New technique</button>
+      </div>
+      <p class="detail">Use your own words. Keep each note to 280 characters and leave out problem statements.</p>
+      <div id="steps"></div>
+      <button type="button" id="add-step">+ Add step</button>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="cancel">Cancel</button>
+        <button class="primary" id="save-problem">Save problem</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="technique-editor" aria-labelledby="technique-heading">
+    <form id="technique-form">
+      <div class="row">
+        <h2 id="technique-heading">Add technique</h2>
+        <button type="button" class="close" aria-label="Close technique editor">×</button>
+      </div>
+      <label>Technique name<input id="technique-name" required autocomplete="off"></label>
+      <fieldset>
+        <legend>Prerequisites</legend>
+        <p class="detail">Select the techniques to learn first. Leave this empty for a starting technique.</p>
+        <div id="prerequisites"></div>
+      </fieldset>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="cancel">Cancel</button>
+        <button class="primary">Save technique</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

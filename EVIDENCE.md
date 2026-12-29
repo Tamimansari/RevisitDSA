@@ -241,3 +241,11 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Codex.** Used AGENTS.md, chat settings, source inspection, Markdown editing and Git. The chat reported `gpt-6.3-astra` with High reasoning effort. Planning focused on cycle handling, ranking ties and migration without loss of progress.
 
 **Checks.** `git status -sb` and `git log -5 --oneline` identified the clean problem-tools baseline at `6c56ce8`. `git switch -c feature/patternpath` created a separate branch. A one-off `python3 -` document check mapped nine criteria to seven test groups, resolved the local plan links and matched the v1 storage key to `src/data.mjs`. `git diff --cached --check` passed. No application code or runtime tests were part of this stage.
+
+## PatternPath | 2. Build
+
+**Work.** Implemented ordered technique steps, local example problems, editable prerequisites, cycle detection, search, related problems, learning paths, one-new-technique suggestions and separate review schedules. Added version 2 JSON storage and import/export. The migration maps each v1 solve to one unclassified step with its previous schedule and leaves the original storage key intact.
+
+**Codex.** Used AGENTS.md, [the v2 plan](docs/PLAN2.md), file patches, shell commands and Git. Chat settings showed `gpt-6.3-astra` with High effort for graph ordering, step identity and migration safeguards.
+
+**Build checks.** `node --check` passed for all nine modules in `src/`. A one-off `python3 -` static check found 47 unique HTML IDs, resolved literal ID references and 49 local named imports, and confirmed the CSP matched the previous commit. `git diff --cached --check` passed. Runtime migration checks, automated tests and browser verification are reserved for Test. The optional SVG graph remains deferred.
