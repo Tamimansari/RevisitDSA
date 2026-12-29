@@ -207,3 +207,11 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 - The first revision omitted model details in the original logs. Compared `git show 5e65a29:EVIDENCE.md` with each stage commit and corrected the summary and stage notes in `093eeb0`. The [push](https://github.com/Tamimansari/RevisitDSA/actions/runs/52366143457) and [pull request](https://github.com/Tamimansari/RevisitDSA/actions/runs/52366152296) checks passed.
 - Compared the license body with GitHub’s MIT template and verified the copyright holder. After `git merge --no-ff --no-commit 093eeb0`, `git diff --cached --stat` showed only `EVIDENCE.md` and `LICENSE`. The combined tree passed `git diff --cached --check` and all 20 tests with `node --test`.
+
+## Problem tools | Plan
+
+**Codex.** AGENTS.md, source inspection and Git. The chat showed `gpt-6.3-astra` with High effort for this pass. Planning focused on preserving saved work.
+
+**Plan.** Add criteria 6 and 7. Reuse the storage update path for confirmed deletion and sample insertion, share link validation across entry and backups, then test cancellation, reloads and safe new tabs in Chrome.
+
+**Checks.** `node --test` passed the original 20 tests. `rg -c '^[1-7]\. ' docs/PROBLEM.md` returned 7 and `git diff --check` passed.
