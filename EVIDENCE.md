@@ -221,3 +221,9 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Codex.** Used file patches and shell checks with `gpt-6.3-astra` and High effort to keep confirmations safe across tabs. Added ID-based deletion, three local-date samples and optional links validated on entry, import and export. The existing security policy is unchanged.
 
 **Checks.** `node --check` passed for `src/app.mjs`, `src/data.mjs` and `src/schedule.mjs`. `git diff --check` passed. `node --test` passed all 20 existing tests.
+
+## Problem tools | Test
+
+**Codex.** Used Node’s test runner and an isolated Chrome 159 session via the existing Puppeteer installation. The chat showed `gpt-6.3-astra` with High effort for cancellation and persistence checks.
+
+**Results.** `node --test` passed 25 of 25, including five new tests. `python3 -m http.server 0 --bind 127.0.0.1` served the branch after loopback permission was granted. A one-off `node -` check initially read a dialog too soon and then assumed storage order matched the due queue. After waiting for confirmation and checking the rated ID, Chrome passed the sample, deletion, reload, link, export and import checks. Widths of 320, 375 and 1200 px had no horizontal overflow.
