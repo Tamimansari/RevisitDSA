@@ -275,3 +275,13 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Verification.** `node --test test/patternpath.test.mjs` first showed two failures and `node --test test/migration.test.mjs` showed one quota failure. Both suites passed after fixes. Temporary `python3 -u -` loopback fixtures verified quota recovery and reproduced the two-tab reset. A cached module interrupted the first rerun. On a fresh port with caching disabled, canceling preserved both schedules and the next edit survived reload. Removed test records and stopped all temporary servers.
 
 **Results.** `node --test` passed 51/51 before review and 54/54 afterward, with no skips or failures. `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` passed. `node --check` passed for all nine source modules. `git diff --check feature/problem-tools` passed and the CSP matched the base branch.
+
+## PatternPath | 5. Document
+
+**Work.** Rewrote the [README](README.md) with setup, a four-problem walkthrough, step reviews, backups, v1 migration and testing. Added a desktop [learning path](docs/evidence/patternpath-path.jpg) and mobile screenshots of [What next](docs/evidence/patternpath-next.jpg) and [Step reviews](docs/evidence/patternpath-steps.jpg). Kept the original RevisitDSA screenshots for the earlier evidence.
+
+**Codex.** Used AGENTS.md, source inspection, the in-app browser, viewport controls, Markdown editing and Git. The chat reported `gpt-6.3-astra` with High effort. I checked the walkthrough against the ranking rules and distinguished same-origin migration from manual replacement.
+
+**Browser checks.** `python3 -m http.server 8000 --bind 127.0.0.1` served the dashboard at the documented address. A temporary `python3 -u -` loopback fixture used the app’s own sample and scheduling functions on a separate origin. Verified the Fog Limit path, Harbor Tiles ranking and two independent review controls. Removed the sample records, restored the viewport and stopped both servers. `file docs/evidence/patternpath-*.jpg` reported one 1280 × 1168 JPEG and two 390 px wide JPEGs.
+
+**Results.** `node --test` passed 54/54 with no failures or skips on Node.js 22.17.0. A one-off `python3 -` check resolved all nine unique local README targets and verified three captioned images with matching full-size links. `git ls-remote --heads origin feature/patternpath` returned `d5e284b`. A `curl` check of the existing Pages link returned HTTP 200. No deployment was performed.
