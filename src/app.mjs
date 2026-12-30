@@ -1,10 +1,11 @@
-import { addProblem, dueQueue, intervals, review } from './schedule.mjs';
+import { addProblem, addSamples, deleteProblem, dueQueue, intervals, review } from './schedule.mjs';
 import { load, parseBackup, restore, serialize, storageKey, update } from './data.mjs';
 import { drawArtwork } from './art.mjs';
 
 const byId = id => document.getElementById(id);
 const form = byId('solve');
 const title = byId('title');
+const linkInput = byId('link');
 const file = byId('file');
 const list = byId('list');
 const status = byId('status');
@@ -35,7 +36,16 @@ function rowFor(problem, date) {
   const row = document.createElement('li');
   const info = document.createElement('div');
   const name = document.createElement('strong');
-  name.textContent = problem.title;
+  if (problem.link) {
+    const link = document.createElement('a');
+    link.href = problem.link;
+    link.textContent = problem.title;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    name.append(link);
+  } else {
+    name.textContent = problem.title;
+  }
   const detail = document.createElement('p');
   detail.className = 'detail';
   const due = problem.dueDate === date ? 'Due today' : 'Due ' + displayDate(problem.dueDate);
@@ -43,9 +53,9 @@ function rowFor(problem, date) {
   info.append(name, detail);
   row.append(info);
 
+  const actions = document.createElement('div');
+  actions.className = 'ratings';
   if (problem.dueDate <= date) {
-    const actions = document.createElement('div');
-    actions.className = 'ratings';
     for (const rating of ['hard', 'easy']) {
       const button = document.createElement('button');
       button.className = rating;
@@ -54,12 +64,28 @@ function rowFor(problem, date) {
       button.setAttribute('aria-label', problem.title + ', ' + button.textContent);
       button.addEventListener('click', () => {
         const rate = current => review(current, problem.id, rating, today());
-        persist(() => update(localStorage, rate), problem.id);
+        persist(() => update(localStorage, rate), { id: problem.id });
       });
       actions.append(button);
     }
-    row.append(actions);
   }
+  const remove = document.createElement('button');
+  remove.className = 'delete';
+  remove.textContent = 'Delete';
+  remove.setAttribute('aria-label', 'Delete ' + problem.title);
+  remove.addEventListener('click', () => {
+    const approve = current => {
+      const selected = current.find(item => item.id === problem.id);
+      if (!selected || selected.title !== problem.title || selected.link !== problem.link) {
+        throw new Error('This problem changed. Check the list and try again.');
+      }
+      return confirm('Delete “' + problem.title + '” from your saved problems?');
+    };
+    persist(() => update(localStorage, items => deleteProblem(items, problem.id), approve),
+      { message: 'Deleted “' + problem.title + '”.' });
+  });
+  actions.append(remove);
+  row.append(actions);
   return row;
 }
 
@@ -87,7 +113,8 @@ function render() {
   const rows = document.createDocumentFragment();
   for (const problem of visible) rows.append(rowFor(problem, date));
   list.replaceChildren(rows);
-  title.disabled = byId('add').disabled = byId('export').disabled = needsRecovery;
+  title.disabled = linkInput.disabled = byId('samples').disabled = needsRecovery;
+  byId('add').disabled = byId('export').disabled = needsRecovery;
 }
 
 function reload() {
@@ -103,7 +130,7 @@ function reload() {
   render();
 }
 
-async function persist(write, id) {
+async function persist(write, { id, message, revealAll = false }) {
   let next;
   try {
     // Serialize the read and write together when multiple tabs share this origin.
@@ -117,27 +144,41 @@ async function persist(write, id) {
   if (next === null) return false;
   problems = next;
   needsRecovery = false;
+  if (revealAll) showAll = true;
   if (id) {
     const problem = problems.find(item => item.id === id);
     announce('Next review for “' + problem.title + '” is ' + displayDate(problem.dueDate) + '.');
   } else {
-    showAll = true;
-    announce('Backup restored. Problems saved in this browser: ' + problems.length + '.');
+    announce(message);
   }
   render();
   return true;
 }
 
+function makeId() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+}
+
+byId('samples').addEventListener('click', () => {
+  const approve = current => !current.length || confirm('Add three sample problems alongside your saved problems?');
+  const add = current => addSamples(current, today(), makeId);
+  persist(() => update(localStorage, add, approve), {
+    message: 'Added three sample problems. Try rating a due problem Hard or Easy.',
+    revealAll: true
+  });
+});
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (byId('add').disabled) return;
-  const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+  const id = makeId();
   const value = title.value;
+  const link = linkInput.value;
   byId('add').disabled = true;
-  const add = current => addProblem(current, id, value, today());
-  const saved = await persist(() => update(localStorage, add), id);
+  const add = current => addProblem(current, id, value, today(), link.trim() || undefined);
+  const saved = await persist(() => update(localStorage, add), { id });
   byId('add').disabled = needsRecovery;
-  if (saved && title.value === value) form.reset();
+  if (saved && title.value === value && linkInput.value === link) form.reset();
   if (!needsRecovery) title.focus();
 });
 
@@ -174,7 +215,10 @@ file.addEventListener('change', async () => {
   try {
     if (selected.size > 16 * 1024 * 1024) throw new Error('Choose a backup of 16 MiB or less.');
     const incoming = parseBackup(await selected.text());
-    await persist(() => restore(localStorage, incoming, confirmReplacement));
+    await persist(() => restore(localStorage, incoming, confirmReplacement), {
+      message: 'Backup restored. Problems saved in this browser: ' + incoming.length + '.',
+      revealAll: true
+    });
   } catch (error) {
     announce('Import failed. ' + error.message, true);
   } finally {

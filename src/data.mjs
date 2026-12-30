@@ -1,4 +1,4 @@
-import { intervals, isDate } from './schedule.mjs';
+import { intervals, isDate, validateLink } from './schedule.mjs';
 
 export const storageKey = 'revisitdsa.v1';
 
@@ -23,7 +23,8 @@ function validate(document) {
     if (!isDate(dueDate) || (lastReviewed !== null && (!isDate(lastReviewed) || lastReviewed >= dueDate))) {
       throw new Error(row + ' has an invalid date.');
     }
-    return { id, title: title.trim(), intervalIndex, dueDate, lastReviewed };
+    const link = validateLink(problem.link, row);
+    return { id, title: title.trim(), intervalIndex, dueDate, lastReviewed, ...(link && { link }) };
   });
 }
 
@@ -52,8 +53,16 @@ export function save(storage, problems) {
 }
 
 // Storage events can arrive after a user action in another tab.
-export function update(storage, change) {
-  const next = change(load(storage));
+export function update(storage, change, confirmChange) {
+  const snapshot = storage.getItem(storageKey);
+  const current = snapshot === null ? [] : parseBackup(snapshot);
+  if (confirmChange) {
+    if (!confirmChange(current)) return null;
+    if (storage.getItem(storageKey) !== snapshot) {
+      throw new Error('Saved progress changed. Check the list and try again.');
+    }
+  }
+  const next = change(current);
   save(storage, next);
   return next;
 }

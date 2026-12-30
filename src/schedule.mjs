@@ -15,7 +15,26 @@ function afterDays(today, days) {
   return date.toISOString().slice(0, 10);
 }
 
-export function addProblem(problems, id, title, today) {
+export function validateLink(value, label = 'Problem') {
+  if (value === undefined) return undefined;
+  const link = typeof value === 'string' ? value.trim() : '';
+  const invalid = label + ' link must be an HTTP or HTTPS URL.';
+  if (!/^https?:\/\/[^/?#]/i.test(link) || /[\s\\\x00-\x1f]/.test(link)) {
+    throw new Error(invalid);
+  }
+  let url;
+  try {
+    url = new URL(link);
+  } catch {
+    throw new Error(invalid);
+  }
+  if (url.username || url.password) {
+    throw new Error(label + ' link must not contain sign-in details.');
+  }
+  return link;
+}
+
+export function addProblem(problems, id, title, today, link) {
   if (typeof title !== 'string' || !title.trim()) {
     throw new Error('Enter a problem title.');
   }
@@ -25,10 +44,23 @@ export function addProblem(problems, id, title, today) {
   return [...problems, {
     id,
     title: title.trim(),
+    ...(link === undefined ? {} : { link: validateLink(link) }),
     intervalIndex: 0,
     dueDate: afterDays(today, intervals[0]),
     lastReviewed: null
   }];
+}
+
+export function deleteProblem(problems, id) {
+  const remaining = problems.filter(problem => problem.id !== id);
+  if (remaining.length === problems.length) throw new Error('This problem no longer exists.');
+  return remaining;
+}
+
+export function addSamples(problems, today, makeId) {
+  const titles = ['Lantern trail', 'Echoing staircases', 'Orchard paths'];
+  return titles.reduce((list, title, i) =>
+    addProblem(list, makeId(), title, afterDays(today, i - 2)), problems);
 }
 
 export function dueQueue(problems, today) {

@@ -34,17 +34,24 @@
     </section>
 
     <form id="solve">
-      <label for="title">Add a solved problem</label>
       <div class="entry">
-        <input id="title" placeholder="Enter a problem title" required autocomplete="off">
+        <label for="title">Add a solved problem
+          <input id="title" placeholder="Enter a problem title" required autocomplete="off">
+        </label>
+        <label for="link">Problem link <span>(optional)</span>
+          <input id="link" type="url" placeholder="https://" autocomplete="off">
+        </label>
         <button class="primary" id="add"><span aria-hidden="true">+</span>Add problem</button>
       </div>
     </form>
     <p id="status" role="status"></p>
     <section class="queue" aria-label="Problems">
-      <div class="filters" role="group" aria-label="Show problems">
-        <button id="queue" aria-pressed="true">Due now <span id="queue-count">0</span></button>
-        <button id="all" aria-pressed="false">All problems <span id="all-count">0</span></button>
+      <div class="queue-header">
+        <div class="filters" role="group" aria-label="Show problems">
+          <button id="queue" aria-pressed="true">Due now <span id="queue-count">0</span></button>
+          <button id="all" aria-pressed="false">All problems <span id="all-count">0</span></button>
+        </div>
+        <button id="samples">Load sample problems</button>
       </div>
       <div id="empty">
         <canvas id="book" width="42" height="32" aria-hidden="true"></canvas>

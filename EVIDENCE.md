@@ -207,3 +207,29 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 
 - The first revision omitted model details in the original logs. Compared `git show 5e65a29:EVIDENCE.md` with each stage commit and corrected the summary and stage notes in `093eeb0`. The [push](https://github.com/Tamimansari/RevisitDSA/actions/runs/52366143457) and [pull request](https://github.com/Tamimansari/RevisitDSA/actions/runs/52366152296) checks passed.
 - Compared the license body with GitHub’s MIT template and verified the copyright holder. After `git merge --no-ff --no-commit 093eeb0`, `git diff --cached --stat` showed only `EVIDENCE.md` and `LICENSE`. The combined tree passed `git diff --cached --check` and all 20 tests with `node --test`.
+
+## Problem tools | Plan
+
+**Codex.** AGENTS.md, source inspection and Git. The chat showed `gpt-6.3-astra` with High effort for this pass. Planning focused on preserving saved work.
+
+**Plan.** Add criteria 6 and 7. Reuse the storage update path for confirmed deletion and sample insertion, share link validation across entry and backups, then test cancellation, reloads and safe new tabs in Chrome.
+
+**Checks.** `node --test` passed the original 20 tests. `rg -c '^[1-7]\. ' docs/PROBLEM.md` returned 7 and `git diff --check` passed.
+
+## Problem tools | Build
+
+**Codex.** Used file patches and shell checks with `gpt-6.3-astra` and High effort to keep confirmations safe across tabs. Added ID-based deletion, three local-date samples and optional links validated on entry, import and export. The existing security policy is unchanged.
+
+**Checks.** `node --check` passed for `src/app.mjs`, `src/data.mjs` and `src/schedule.mjs`. `git diff --check` passed. `node --test` passed all 20 existing tests.
+
+## Problem tools | Test
+
+**Codex.** Used Node’s test runner and an isolated Chrome 159 session via the existing Puppeteer installation. The chat showed `gpt-6.3-astra` with High effort for cancellation and persistence checks.
+
+**Results.** `node --test` passed 25 of 25, including five new tests. `python3 -m http.server 0 --bind 127.0.0.1` served the branch after loopback permission was granted. A one-off `node -` check initially read a dialog too soon and then assumed storage order matched the due queue. After waiting for confirmation and checking the rated ID, Chrome passed the sample, deletion, reload, link, export and import checks. Widths of 320, 375 and 1200 px had no horizontal overflow.
+
+## Problem tools | Review
+
+**Codex.** Used Git diff review, a Node probe and Chrome with `gpt-6.3-astra` and High effort to check link safety and compatibility. `node --input-type=module -` reproduced a failure without `URL.canParse` and allowed embedded user information. Switched to the URL constructor and rejected sign-in details before storage or export.
+
+**Results.** The probe and `node --test` passed after the fix (25 tests, no failures or skips). A fresh `node -` Chrome run passed with `URL.canParse` disabled, including a check that unreadable storage disabled sample loading and remained intact. Compared the CSP with `git show main:index.html` and `diff` and found no change. `git diff --check main` passed. Stopped the loopback server and removed test files.

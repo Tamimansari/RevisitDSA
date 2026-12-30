@@ -69,18 +69,21 @@ dl div:first-child { padding-left: 0; border: 0; }
 dt { font-size: 14px; font-weight: 550; color: #364b65; }
 dd { font: bold 30px/1.2 var(--mono); }
 form { margin: 34px 0 0; }
-label { display: block; font-size: 16px; font-weight: 680; margin-bottom: 9px; }
-.entry { gap: 14px; }
-#title {
-  min-width: 0;
-  flex: 1;
+label { min-width: 0; flex: 1; font-weight: 680; }
+label span { color: var(--muted); font-size: 14px; font-weight: 450; }
+.entry { gap: 14px; align-items: flex-end; }
+.entry input {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  font-weight: 400;
   padding: 0 17px;
   height: 51px;
   border: 1.5px solid var(--ink);
   border-radius: 10px;
   background: white;
 }
-#title::placeholder { color: #69758a; }
+.entry input::placeholder { color: #69758a; }
 .primary {
   min-height: 50px;
   padding: 0 23px;
@@ -96,7 +99,15 @@ label { display: block; font-size: 16px; font-weight: 680; margin-bottom: 9px; }
 #status:not(:empty) { margin-top: 13px; }
 #status.error { color: #a12131; }
 .queue { margin: 30px 0 0; }
-.filters { border-bottom: 1px solid var(--line); gap: 28px; padding: 0 26px; }
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 0 26px;
+}
+.filters { gap: 28px; }
+#samples { min-height: 36px; color: var(--blue); border-color: var(--line); }
 .filters button {
   background: transparent;
   border: 0;
@@ -118,6 +129,10 @@ ul { list-style: none; padding: 0; }
 li { justify-content: space-between; gap: 15px; padding: 20px 26px; }
 li + li { border-top: 1px solid var(--line); }
 li strong { display: block; overflow-wrap: anywhere; }
+li a { color: var(--blue); text-underline-offset: 3px; }
+li a::after { content: ' ↗'; }
+.delete { color: #a12131; border-color: var(--line); }
+.delete:hover { background: #fff1f2; }
 .detail { margin-top: 4px; }
 .ratings { flex: none; }
 .hard { background: #fff1d6; }
@@ -148,13 +163,16 @@ footer { margin: 26px 0 40px; text-align: center; font-size: 13px; }
   dl div { padding-inline: 4vw; }
   dl div:last-child { padding-right: 0; }
   form { margin-top: 25px; }
-  .entry { gap: 9px; }
-  #title { padding-inline: 10px; height: 46px; }
+  .entry { flex-direction: column; align-items: stretch; gap: 14px; }
+  .entry input { padding-inline: 10px; height: 46px; margin-top: 5px; }
   .primary { min-height: 46px; padding: 0 12px; font-size: 14px; }
   .primary span { display: none; }
-  .filters { gap: 20px; padding-inline: 14px; }
+  .queue-header { padding: 0 14px; flex-direction: column; align-items: stretch; }
+  #samples { margin-bottom: 12px; }
+  .filters { gap: 20px; }
   .filters button { font-size: 14px; gap: 6px; }
   li { padding: 16px; }
-  .ratings button { padding-inline: 12px; }
+  .ratings { gap: 6px; flex-wrap: wrap; }
+  .ratings button { padding-inline: 9px; }
   .queue { margin-top: 24px; }
 }
