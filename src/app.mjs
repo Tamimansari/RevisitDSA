@@ -1,242 +1,192 @@
-import { addProblem, addSamples, deleteProblem, dueQueue, intervals, review } from './schedule.mjs';
-import { load, parseBackup, restore, serialize, storageKey, update } from './data.mjs';
 import { drawArtwork } from './art.mjs';
+import {
+  libraryKey, storageKey, maxBackupBytes, snapshot, openLibrary, changeLibrary,
+  parseLibrary, restoreLibrary, serializeLibrary
+} from './data.mjs';
+import { buildIndex } from './graph.mjs';
+import { stepQueue } from './schedule.mjs';
+import { withExamples } from './seed.mjs';
+import { createEditors } from './editors.mjs';
+import { showView } from './views.mjs';
+import { byId, makeId, today, withEditorSave } from './ui.mjs';
 
-const byId = id => document.getElementById(id);
-const form = byId('solve');
-const title = byId('title');
-const linkInput = byId('link');
-const file = byId('file');
-const list = byId('list');
-const status = byId('status');
-let problems = [];
-let showAll = false;
-let needsRecovery = false;
-let midnightTimer;
+const state = { view: 'library', selected: null, section: 'steps', library: null };
+const editors = createEditors(() => state, save);
+const search = byId('search');
+const filter = byId('filter');
+let timer;
 
-function today() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return now.getFullYear() + '-' + month + '-' + day;
+function announce(message = '', error = false) {
+  byId('status').classList.toggle('error', error);
+  byId('status').textContent = message;
 }
 
-function displayDate(value) {
-  return new Date(value + 'T00:00:00Z').toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+function navigate(view, selected = null, section = 'steps') {
+  state.view = view;
+  state.selected = selected;
+  state.section = section;
+  announce();
+  render();
+  byId('views').scrollIntoView({ block: 'nearest' });
+  byId('content').querySelector('h2')?.focus({ preventScroll: true });
+}
+
+function openProblem(id, section) {
+  navigate('library', id, section);
+}
+
+function resetSearch() {
+  search.value = '';
+  filter.value = '';
+}
+
+function loadExamples() {
+  save(current => {
+    if (current.problems.length && !confirm('Add four planned examples alongside your saved problems?')) return null;
+    return withExamples(current, makeId);
+  }, {
+    message: 'Four examples added. Open one and mark it solved after practicing.',
+    done: resetSearch
   });
-}
-
-function announce(message, error = false) {
-  status.classList.toggle('error', error);
-  status.textContent = message;
-}
-
-function rowFor(problem, date) {
-  const row = document.createElement('li');
-  const info = document.createElement('div');
-  const name = document.createElement('strong');
-  if (problem.link) {
-    const link = document.createElement('a');
-    link.href = problem.link;
-    link.textContent = problem.title;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    name.append(link);
-  } else {
-    name.textContent = problem.title;
-  }
-  const detail = document.createElement('p');
-  detail.className = 'detail';
-  const due = problem.dueDate === date ? 'Due today' : 'Due ' + displayDate(problem.dueDate);
-  detail.textContent = due + ' · ' + intervals[problem.intervalIndex] + '-day interval';
-  info.append(name, detail);
-  row.append(info);
-
-  const actions = document.createElement('div');
-  actions.className = 'ratings';
-  if (problem.dueDate <= date) {
-    for (const rating of ['hard', 'easy']) {
-      const button = document.createElement('button');
-      button.className = rating;
-      const nextIndex = Math.min(problem.intervalIndex + 1, intervals.length - 1);
-      button.textContent = rating === 'hard' ? 'Hard · 1d' : 'Easy · ' + intervals[nextIndex] + 'd';
-      button.setAttribute('aria-label', problem.title + ', ' + button.textContent);
-      button.addEventListener('click', () => {
-        const rate = current => review(current, problem.id, rating, today());
-        persist(() => update(localStorage, rate), { id: problem.id });
-      });
-      actions.append(button);
-    }
-  }
-  const remove = document.createElement('button');
-  remove.className = 'delete';
-  remove.textContent = 'Delete';
-  remove.setAttribute('aria-label', 'Delete ' + problem.title);
-  remove.addEventListener('click', () => {
-    const approve = current => {
-      const selected = current.find(item => item.id === problem.id);
-      if (!selected || selected.title !== problem.title || selected.link !== problem.link) {
-        throw new Error('This problem changed. Check the list and try again.');
-      }
-      return confirm('Delete “' + problem.title + '” from your saved problems?');
-    };
-    persist(() => update(localStorage, items => deleteProblem(items, problem.id), approve),
-      { message: 'Deleted “' + problem.title + '”.' });
-  });
-  actions.append(remove);
-  row.append(actions);
-  return row;
 }
 
 function render() {
   const date = today();
-  const queue = dueQueue(problems, date);
-  const visible = showAll ? problems : queue;
   byId('today').dateTime = date;
   byId('today').textContent = new Date().toLocaleDateString('en-US', {
     weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
   });
-  byId('due').textContent = byId('queue-count').textContent = queue.length;
-  byId('total').textContent = byId('all-count').textContent = problems.length;
-  byId('upcoming').textContent = problems.length - queue.length;
-  byId('queue').setAttribute('aria-pressed', String(!showAll));
-  byId('all').setAttribute('aria-pressed', String(showAll));
-  byId('empty').hidden = visible.length > 0 || needsRecovery;
-  if (visible.length === 0) {
-    byId('empty-heading').textContent = problems.length ? 'All caught up!' : 'No problems yet';
-    const next = problems.map(problem => problem.dueDate).sort()[0];
-    byId('hint').textContent = next
-      ? 'Your next review is due ' + displayDate(next) + '.'
-      : 'Add a solved problem to schedule your first review for tomorrow.';
+  byId('workspace').hidden = !state.library;
+  byId('export').disabled = !state.library;
+  if (!state.library) {
+    for (const key of ['due', 'solved', 'known']) byId(key).textContent = '–';
+    return;
   }
-  const rows = document.createDocumentFragment();
-  for (const problem of visible) rows.append(rowFor(problem, date));
-  list.replaceChildren(rows);
-  title.disabled = linkInput.disabled = byId('samples').disabled = needsRecovery;
-  byId('add').disabled = byId('export').disabled = needsRecovery;
+  byId('migration-warning').hidden = state.revision.legacy === null;
+  if (!state.index.problems.has(state.selected)) state.selected = null;
+  const queue = stepQueue(state.library.problems, date);
+  byId('due').textContent = byId('due-count').textContent = queue.length;
+  byId('known').textContent = state.index.known.size;
+  byId('solved').textContent = state.library.problems.filter(p => p.status === 'solved').length;
+  byId('total').textContent = state.library.problems.length;
+  for (const tab of byId('views').children) tab.setAttribute('aria-pressed', String(tab.id === state.view));
+  const inLibrary = state.view === 'library' && !state.selected;
+  byId('toolbar').hidden = !inLibrary;
+  byId('sample-tools').hidden = !inLibrary || !state.library.problems.length;
+  showView(state, queue, date, { save, navigate, openProblem, loadExamples, resetSearch, ...editors });
 }
 
-function reload() {
+function accept(result) {
+  state.library = result.library;
+  state.revision = result.revision;
+  state.index = buildIndex(result.library);
+}
+
+function locked(operation, signal) {
+  return navigator.locks ? navigator.locks.request(libraryKey, { signal }, operation) : operation();
+}
+
+async function reload() {
   try {
-    problems = load(localStorage);
-    needsRecovery = false;
-    announce('');
+    const result = await locked(() => openLibrary(localStorage));
+    accept(result);
+    announce(result.migrated ? 'RevisitDSA progress imported. Classify each old solve to add it to learning paths.' : '');
   } catch {
-    problems = [];
-    needsRecovery = true;
-    announce('Could not read saved progress. Check browser storage or import a backup to recover.', true);
+    state.library = null;
+    announce('Could not open saved progress. Check browser storage or import a backup to recover. Your data was kept.', true);
   }
   render();
 }
 
-async function persist(write, { id, message, revealAll = false }) {
-  let next;
+async function save(change, options) {
+  const { revision = state.revision, dialog, message, done, openProblem: selected } = options;
   try {
-    // Serialize the read and write together when multiple tabs share this origin.
-    next = navigator.locks ? await navigator.locks.request(storageKey, write) : write();
-  } catch (error) {
-    reload();
-    if (needsRecovery) return false;
-    announce(error instanceof DOMException ? 'Could not save progress. Check browser storage.' : error.message, true);
-    return false;
-  }
-  if (next === null) return false;
-  problems = next;
-  needsRecovery = false;
-  if (revealAll) showAll = true;
-  if (id) {
-    const problem = problems.find(item => item.id === id);
-    announce('Next review for “' + problem.title + '” is ' + displayDate(problem.dueDate) + '.');
-  } else {
-    announce(message);
-  }
-  render();
-  return true;
-}
-
-function makeId() {
-  return Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
-}
-
-byId('samples').addEventListener('click', () => {
-  const approve = current => !current.length || confirm('Add three sample problems alongside your saved problems?');
-  const add = current => addSamples(current, today(), makeId);
-  persist(() => update(localStorage, add, approve), {
-    message: 'Added three sample problems. Try rating a due problem Hard or Easy.',
-    revealAll: true
-  });
-});
-
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (byId('add').disabled) return;
-  const id = makeId();
-  const value = title.value;
-  const link = linkInput.value;
-  byId('add').disabled = true;
-  const add = current => addProblem(current, id, value, today(), link.trim() || undefined);
-  const saved = await persist(() => update(localStorage, add), { id });
-  byId('add').disabled = needsRecovery;
-  if (saved && title.value === value && linkInput.value === link) form.reset();
-  if (!needsRecovery) title.focus();
-});
-
-for (const filter of ['queue', 'all']) {
-  byId(filter).addEventListener('click', () => {
-    showAll = filter === 'all';
+    const result = await withEditorSave(dialog, signal => locked(() => {
+      if (dialog && (!dialog.open || signal.aborted)) return null;
+      return changeLibrary(localStorage, revision, change);
+    }, signal));
+    if (!result) return;
+    accept(result);
+    if (selected) {
+      state.view = 'library';
+      state.selected = selected;
+      state.section = 'steps';
+      resetSearch();
+    }
+    done?.();
     render();
-  });
+    announce(message);
+  } catch (error) {
+    const text = error instanceof DOMException ? 'Could not save. Check browser storage.' : error.message;
+    if (dialog?.open) dialog.querySelector('.error').textContent = text;
+    else announce(text, true);
+  }
 }
 
-byId('export').addEventListener('click', () => {
-  reload();
-  if (needsRecovery) return;
-  const blob = new Blob([serialize(problems)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'revisitdsa-backup.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-});
-
-byId('import').addEventListener('click', () => file.click());
-
-function confirmReplacement(count, incomingCount) {
-  const current = count === null ? 'unreadable stored data' : count + ' saved problems';
-  return confirm('Replace ' + current + ' with ' + incomingCount + ' problems from this backup?');
+function summary(library) {
+  if (!library) return 'unreadable saved data';
+  return library.problems.length + ' problems, ' + library.techniques.length + ' techniques and '
+    + library.relations.length + ' manual links';
 }
 
-file.addEventListener('change', async () => {
+byId('export').onclick = async () => {
+  try {
+    const latest = await locked(() => openLibrary(localStorage));
+    accept(latest);
+    render();
+    const blob = new Blob([serializeLibrary(latest.library)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'patternpath-backup.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } catch {
+    announce('Unable to export the current library. Check browser storage.', true);
+  }
+};
+
+const file = byId('file');
+byId('import').onclick = () => file.click();
+file.onchange = async () => {
   const selected = file.files[0];
-  if (!selected) return;
   file.value = '';
+  if (!selected) return;
   byId('import').disabled = true;
   try {
-    if (selected.size > 16 * 1024 * 1024) throw new Error('Choose a backup of 16 MiB or less.');
-    const incoming = parseBackup(await selected.text());
-    await persist(() => restore(localStorage, incoming, confirmReplacement), {
-      message: 'Backup restored. Problems saved in this browser: ' + incoming.length + '.',
-      revealAll: true
-    });
+    if (selected.size > maxBackupBytes) throw new Error('Choose a backup of 16 MiB or less.');
+    const revision = snapshot(localStorage);
+    const incoming = parseLibrary(await selected.text());
+    const approve = (previous, next) => confirm('Replace ' + summary(previous) + ' with '
+      + summary(next) + ' from the backup? This replaces the entire library and prerequisite graph.');
+    const result = await locked(() => restoreLibrary(localStorage, revision, incoming, approve));
+    if (!result) return;
+    accept(result);
+    resetSearch();
+    navigate('library');
+    announce('Backup restored. Saved ' + summary(state.library) + '.');
   } catch (error) {
     announce('Import failed. ' + error.message, true);
   } finally {
     byId('import').disabled = false;
   }
-});
+};
 
+for (const tab of byId('views').children) tab.onclick = () => navigate(tab.id);
+byId('samples').onclick = loadExamples;
+byId('add').onclick = () => editors.editProblem();
+search.oninput = render;
+filter.onchange = render;
 window.addEventListener('storage', event => {
-  if (event.key === storageKey || event.key === null) reload();
+  if (event.key === libraryKey || event.key === null || (event.key === storageKey && !state.revision?.raw)) reload();
 });
 
 function refreshCalendar() {
-  if (byId('today').dateTime !== today()) reload();
+  if (byId('today').dateTime !== today()) render();
   const now = new Date();
   const midnight = new Date(now);
   midnight.setHours(24, 0, 0, 0);
-  clearTimeout(midnightTimer);
-  midnightTimer = setTimeout(refreshCalendar, midnight - now);
+  clearTimeout(timer);
+  timer = setTimeout(refreshCalendar, midnight - now);
 }
 
 window.addEventListener('focus', refreshCalendar);
@@ -246,3 +196,4 @@ window.addEventListener('pageshow', event => {
 });
 drawArtwork();
 refreshCalendar();
+reload();

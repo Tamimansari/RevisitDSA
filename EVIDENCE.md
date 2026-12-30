@@ -233,3 +233,55 @@ Browser checks and the five acceptance tests are reserved for Stage 4.
 **Codex.** Used Git diff review, a Node probe and Chrome with `gpt-6.3-astra` and High effort to check link safety and compatibility. `node --input-type=module -` reproduced a failure without `URL.canParse` and allowed embedded user information. Switched to the URL constructor and rejected sign-in details before storage or export.
 
 **Results.** The probe and `node --test` passed after the fix (25 tests, no failures or skips). A fresh `node -` Chrome run passed with `URL.canParse` disabled, including a check that unreadable storage disabled sample loading and remained intact. Compared the CSP with `git show main:index.html` and `diff` and found no change. `git diff --check main` passed. Stopped the loopback server and removed test files.
+
+## PatternPath | 1. Plan
+
+**Work.** Updated [the brief](docs/PROBLEM.md) and wrote [the v2 plan](docs/PLAN2.md). The design separates a solution’s step order from its prerequisite order and keeps legacy reviews schedulable without guessing techniques.
+
+**Codex.** Used AGENTS.md, chat settings, source inspection, Markdown editing and Git. The chat reported `gpt-6.3-astra` with High reasoning effort. Planning focused on cycle handling, ranking ties and migration without loss of progress.
+
+**Checks.** `git status -sb` and `git log -5 --oneline` identified the clean problem-tools baseline at `6c56ce8`. `git switch -c feature/patternpath` created a separate branch. A one-off `python3 -` document check mapped nine criteria to seven test groups, resolved the local plan links and matched the v1 storage key to `src/data.mjs`. `git diff --cached --check` passed. No application code or runtime tests were part of this stage.
+
+## PatternPath | 2. Build
+
+**Work.** Implemented ordered technique steps, local example problems, editable prerequisites, cycle detection, search, related problems, learning paths, one-new-technique suggestions and separate review schedules. Added version 2 JSON storage and import/export. The migration maps each v1 solve to one unclassified step with its previous schedule and leaves the original storage key intact.
+
+**Codex.** Used AGENTS.md, [the v2 plan](docs/PLAN2.md), file patches, shell commands and Git. Chat settings showed `gpt-6.3-astra` with High effort for graph ordering, step identity and migration safeguards.
+
+**Build checks.** `node --check` passed for all nine modules in `src/`. A one-off `python3 -` static check found 47 unique HTML IDs, resolved literal ID references and 49 local named imports, and confirmed the CSP matched the previous commit. `git diff --cached --check` passed. Runtime migration checks, automated tests and browser verification are reserved for Test. The optional SVG graph remains deferred.
+
+## PatternPath | 3. Test
+
+**Work.** Added 26 Node tests across [graph and step behaviour](test/patternpath.test.mjs) and [migration and storage](test/migration.test.mjs). Used invented records, fixed calendar dates and in-memory storage for the nine [acceptance criteria](docs/PROBLEM.md). No app changes or installs.
+
+**Codex.** Used AGENTS.md, [the test plan](docs/PLAN2.md), shell commands, Git and one-off browser automation. Chat settings reported `gpt-6.3-astra` with High effort for graph edge cases, calendar boundaries and storage races.
+
+**Automated results.** `node --test` passed 25/25 before the additions and 51/51 afterward on Node v22.17.0, with zero failures or skips. `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` both passed. Coverage includes cycle diagnostics, ordering and ranking ties, linked problems, review intervals, cancellation, stale writes and quota failures.
+
+**Migration.** In disposable Chrome profiles, the same linked and unlinked v1 solves migrated identically from localStorage and a JSON file. Classification preserved the schedule across two reloads and left v1 untouched. Empty imports, corrupt storage recovery, canceled replacements and malformed, oversized or cyclic files behaved as planned. A downloaded v2 backup restored the saved library exactly.
+
+**Browser checks.** Served locally with `python3 -m http.server 0 --bind 127.0.0.1` and ran `node -` scripts with existing Puppeteer and Chrome 159. Fixed a selector helper in the harness and reran a stalled two-tab check with explicit tab focus. Verified search, sample append, deletion, relationships, paths, suggestions, graph edits, repeated-step reorder, ratings, simulated midnight and focus refresh, and stale-editor protection. Keyboard actions worked and checked layouts had no horizontal overflow at 320, 375 and 1200 px. Literal text, unsafe URL rejection and new-tab opener/referrer isolation passed. No page errors or external page requests appeared on successful runs. `diff` against the CSP in `git show 6c56ce8:index.html` found no change. Stopped the server and removed disposable profiles and backups.
+
+## PatternPath | 4. Review
+
+**Review request.** `git ls-remote --heads origin` confirmed that the base of this work was still separate from main. After `git push -u origin feature/patternpath`, I opened [PR #4](https://github.com/Tamimansari/RevisitDSA/pull/4) against the branch for open PR #3 and posted [@codex review](https://github.com/Tamimansari/RevisitDSA/pull/4#issuecomment-8196227331). Public GitHub API checks with `node -` showed successful [push](https://github.com/Tamimansari/RevisitDSA/actions/runs/52589513117) and [PR](https://github.com/Tamimansari/RevisitDSA/actions/runs/52589752186) runs for `6602022`. No bot response or review appeared before the review commit.
+
+**Local findings and fixes.** Used AGENTS.md, the acceptance criteria, Git diff inspection, Node probes and the in-app browser. Chat settings reported `gpt-6.3-astra` with High effort for graph consistency, migration failures and delayed writes across tabs.
+
+- `node --input-type=module -` reproduced reversed prerequisites in “Practice first” and two sample techniques resolving to the same ID. Suggestions now use learning-path order. Sample loading reserves seed IDs and explains conflicting renames.
+- Full storage blocked access to valid v1 progress. The app now offers export with a warning and retries migration from the intact v1 snapshot.
+- A canceled save waiting for a Web Lock could overwrite a title and reset the original due date when another problem opened. Closing the dialog now aborts the request and each submission captures its own problem.
+
+**Verification.** `node --test test/patternpath.test.mjs` first showed two failures and `node --test test/migration.test.mjs` showed one quota failure. Both suites passed after fixes. Temporary `python3 -u -` loopback fixtures verified quota recovery and reproduced the two-tab reset. A cached module interrupted the first rerun. On a fresh port with caching disabled, canceling preserved both schedules and the next edit survived reload. Removed test records and stopped all temporary servers.
+
+**Results.** `node --test` passed 51/51 before review and 54/54 afterward, with no skips or failures. `TZ=Asia/Kolkata node --test --test-reporter=dot` and `TZ=America/New_York node --test --test-reporter=dot` passed. `node --check` passed for all nine source modules. `git diff --check feature/problem-tools` passed and the CSP matched the base branch.
+
+## PatternPath | 5. Document
+
+**Work.** Rewrote the [README](README.md) with setup, a four-problem walkthrough, step reviews, backups, v1 migration and testing. Added a desktop [learning path](docs/evidence/patternpath-path.jpg) and mobile screenshots of [What next](docs/evidence/patternpath-next.jpg) and [Step reviews](docs/evidence/patternpath-steps.jpg). Kept the original RevisitDSA screenshots for the earlier evidence.
+
+**Codex.** Used AGENTS.md, source inspection, the in-app browser, viewport controls, Markdown editing and Git. The chat reported `gpt-6.3-astra` with High effort. I checked the walkthrough against the ranking rules and distinguished same-origin migration from manual replacement.
+
+**Browser checks.** `python3 -m http.server 8000 --bind 127.0.0.1` served the dashboard at the documented address. A temporary `python3 -u -` loopback fixture used the app’s own sample and scheduling functions on a separate origin. Verified the Fog Limit path, Harbor Tiles ranking and two independent review controls. Removed the sample records, restored the viewport and stopped both servers. `file docs/evidence/patternpath-*.jpg` reported one 1280 × 1168 JPEG and two 390 px wide JPEGs.
+
+**Results.** `node --test` passed 54/54 with no failures or skips on Node.js 22.17.0. A one-off `python3 -` check resolved all nine unique local README targets and verified three captioned images with matching full-size links. `git ls-remote --heads origin feature/patternpath` returned `d5e284b`. A `curl` check of the existing Pages link returned HTTP 200. No deployment was performed.

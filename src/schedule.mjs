@@ -73,15 +73,56 @@ export function dueQueue(problems, today) {
 export function review(problems, id, rating, today) {
   const current = problems.find(problem => problem.id === id);
   if (!current) throw new Error('This problem no longer exists.');
+  const updated = { ...current, ...nextReview(current, rating, today) };
+  return problems.map(problem => problem.id === id ? updated : problem);
+}
+
+function nextReview(current, rating, today) {
+  if (!isDate(today)) throw new Error('Invalid review date.');
   if (current.dueDate > today) throw new Error('This problem is due later.');
   if (rating !== 'hard' && rating !== 'easy') throw new Error('Choose Hard or Easy.');
 
   const intervalIndex = rating === 'hard' ? 0 : Math.min(current.intervalIndex + 1, intervals.length - 1);
-  const updated = {
-    ...current,
+  return {
     intervalIndex,
     dueDate: afterDays(today, intervals[intervalIndex]),
     lastReviewed: today
   };
-  return problems.map(problem => problem.id === id ? updated : problem);
+}
+
+// Step identity follows the learner's work, even when steps change position.
+export function scheduleProblem(draft, previous, today) {
+  const prior = new Map(previous?.steps.map(step => [step.id, step]));
+  const steps = draft.steps.map(step => {
+    const old = prior.get(step.id);
+    const keep = old?.review && (old.techniqueId === null || old.techniqueId === step.techniqueId);
+    const initial = () => ({ intervalIndex: 0, dueDate: afterDays(today, 1), lastReviewed: null });
+    const schedule = draft.status === 'planned' ? null : keep ? old.review : initial();
+    return { ...step, review: schedule };
+  });
+  return { ...draft, steps };
+}
+
+export function stepQueue(problems, today) {
+  if (!isDate(today)) throw new Error('Invalid queue date.');
+  const queue = [];
+  for (const problem of problems) {
+    if (problem.status !== 'solved') continue;
+    problem.steps.forEach((step, position) => {
+      if (step.review.dueDate <= today) queue.push({ problem, step, position });
+    });
+  }
+  return queue.sort((a, b) => a.step.review.dueDate.localeCompare(b.step.review.dueDate)
+    || a.problem.title.localeCompare(b.problem.title, 'en')
+    || a.problem.id.localeCompare(b.problem.id, 'en') || a.position - b.position);
+}
+
+export function rateStep(library, problemId, stepId, rating, today) {
+  const problem = library.problems.find(item => item.id === problemId);
+  const step = problem?.steps.find(item => item.id === stepId);
+  if (!step?.review || problem.status !== 'solved') throw new Error('This step is not scheduled.');
+  const schedule = nextReview(step.review, rating, today);
+  const steps = problem.steps.map(item => item === step ? { ...item, review: schedule } : item);
+  const problems = library.problems.map(item => item === problem ? { ...item, steps } : item);
+  return { ...library, problems };
 }
