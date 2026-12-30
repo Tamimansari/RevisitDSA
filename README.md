@@ -6,7 +6,7 @@ The app runs entirely in your browser using plain HTML, CSS and JavaScript. It n
 
 ## Run locally
 
-Download or clone the [`feature/patternpath` branch](https://github.com/Tamimansari/RevisitDSA/tree/feature/patternpath). From the folder containing `index.html`, start a static server with Python 3.
+Download or clone the [repository](https://github.com/Tamimansari/RevisitDSA). From the folder containing `index.html`, start a static server with Python 3.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
